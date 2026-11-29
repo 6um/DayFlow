@@ -1,12 +1,15 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
+import { Sidebar } from "./Sidebar";
 import { TaskCheck } from "./TaskCheck";
 import { TaskComposer } from "./TaskComposer";
 import { Reminders } from "./Reminders";
 import { projectColor, projectPalette } from "./projectColor";
 import { Planner } from "./Planner";
 import {
-  agendaKey,
+  sortTasks,
+  sameTaskSection,
+  reorderTasks,
   completion,
   quickParse,
   rankOf,
@@ -94,11 +97,9 @@ function App() {
     localStorage.setItem("dayflow-display", JSON.stringify(next));
   }
   const [showArchived, setShowArchived] = useState(false);
-  const [advanced, setAdvanced] = useState(false);
   const [captureKind, setCaptureKind] = useState("task");
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [projectMenu, setProjectMenu] = useState(false),
-    [columnDraft, setColumnDraft] = useState("");
+  const [columnDraft, setColumnDraft] = useState("");
   const [narrow, setNarrow] = useState(
     () => window.matchMedia("(max-width: 800px)").matches,
   );
@@ -108,15 +109,6 @@ function App() {
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, []);
-  useEffect(() => {
-    if (!projectMenu) return;
-    const close = (e: PointerEvent) => {
-      if (!(e.target as HTMLElement).closest?.(".moreMenu"))
-        setProjectMenu(false);
-    };
-    document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
-  }, [projectMenu]);
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => setNotice(null), 6000);
@@ -129,6 +121,10 @@ function App() {
   const [dragged, setDragged] = useState(""),
     [target, setTarget] = useState<string | null>(null),
     [landed, setLanded] = useState("");
+  const [insertion, setInsertion] = useState<{
+    id: string;
+    after: boolean;
+  } | null>(null);
   const [search, query] = useState(""),
     [mobileMenu, setMobileMenu] = useState(false);
   const t = translator(lang),
@@ -322,7 +318,6 @@ function App() {
     query("");
     typeQuick("");
     setCaptureKind("task");
-    setProjectMenu(false);
   }
   const addTask = () =>
     edit(
@@ -354,7 +349,7 @@ function App() {
         e.preventDefault();
         nav("tasks");
         requestAnimationFrame(() =>
-          document.querySelector<HTMLInputElement>(".toolbar input")?.focus(),
+          document.querySelector<HTMLInputElement>(".toolbarSearch")?.focus(),
         );
       }
     }
@@ -371,54 +366,83 @@ function App() {
       if (d[k]) d[k] = localTime(d[k]!, zone);
     edit({ ...r, data: d });
   }
-  const filtered = tasks.filter(
-    (r) =>
-      (project
-        ? r.data.project === project.id
-        : !archivedIds.has(r.data.project || "")) &&
-      (page !== "inbox" || !r.data.project) &&
-      (page !== "today" ||
-        (r.data.status === "done"
-          ? doneToday(r) || datesOf(r).includes(today)
-          : datesOf(r).some((d) => d <= today))) &&
-      (page !== "upcoming" ||
-        (datesOf(r).length > 0 &&
-          (r.data.status !== "done" ||
-            doneToday(r) ||
-            dateGroup(r) >= today))) &&
-      (page !== "calendar" || layout === "calendar" || datesOf(r).length > 0) &&
-      ["project", "priority", "status"].every(
-        (k) => !filters[k] || r.data[k as keyof Data] === filters[k],
-      ) &&
-      (!filters.tags ||
-        r.data.tags
-          ?.split(/[,，]/)
-          .map((s) => s.trim())
-          .includes(filters.tags)) &&
-      [r.data.title, r.data.description, r.data.tags, r.data.place]
-        .join(" ")
-        .toLowerCase()
-        .includes(search.toLowerCase()),
+  const filtered = sortTasks(
+    tasks.filter(
+      (r) =>
+        (project
+          ? r.data.project === project.id
+          : !archivedIds.has(r.data.project || "")) &&
+        (page !== "inbox" || !r.data.project) &&
+        (page !== "today" ||
+          (r.data.status === "done"
+            ? doneToday(r) || datesOf(r).includes(today)
+            : datesOf(r).some((d) => d <= today))) &&
+        (page !== "upcoming" ||
+          (datesOf(r).length > 0 &&
+            (r.data.status !== "done" ||
+              doneToday(r) ||
+              dateGroup(r) >= today))) &&
+        (page !== "calendar" ||
+          layout === "calendar" ||
+          datesOf(r).length > 0) &&
+        ["project", "priority", "status"].every(
+          (k) => !filters[k] || r.data[k as keyof Data] === filters[k],
+        ) &&
+        (!filters.tags ||
+          r.data.tags
+            ?.split(/[,，]/)
+            .map((s) => s.trim())
+            .includes(filters.tags)) &&
+        [r.data.title, r.data.description, r.data.tags, r.data.place]
+          .join(" ")
+          .toLowerCase()
+          .includes(search.toLowerCase()),
+    ),
+    blocks,
+    zone,
+    sort,
   );
-  const agendaOrder = new Map(
-    filtered.map((r) => [r.id, agendaKey(r, blocks, zone)]),
-  );
-  filtered.sort(
-    (a, b) =>
-      Number(a.data.status === "done") - Number(b.data.status === "done") ||
-      (sort === "priority"
-        ? rankOf(a.data).localeCompare(rankOf(b.data))
-        : sort === "due"
-          ? (a.data.due || "z").localeCompare(b.data.due || "z")
-          : sort === "title"
-            ? a.data.title.localeCompare(b.data.title)
-            : 0) ||
-      (agendaOrder.get(a.id)! < agendaOrder.get(b.id)!
-        ? -1
-        : agendaOrder.get(a.id)! > agendaOrder.get(b.id)!
-          ? 1
-          : 0),
-  );
+  function canReorder(source: Row | undefined, anchor: Row) {
+    return (
+      !busy &&
+      !project?.data.archived &&
+      grouping === "section" &&
+      !!source &&
+      source.id !== anchor.id &&
+      sameTaskSection(source, anchor)
+    );
+  }
+  function clearDrag() {
+    setDragged("");
+    setTarget(null);
+    setInsertion(null);
+  }
+  function reorder(source: Row, anchor: Row, after: boolean) {
+    clearDrag();
+    if (!canReorder(source, anchor)) return;
+    const changes = reorderTasks(
+      sortTasks(tasks, blocks, zone, sort),
+      source.id,
+      anchor.id,
+      after,
+    );
+    if (!changes.length) return;
+    void run(() => batch(changes), false, "tasksReordered").then((saved) => {
+      if (saved) {
+        changeDisplay({ sort: "manual" });
+        setLanded(source.id);
+      }
+    });
+  }
+  function pointerTarget(source: Row, x: number, y: number) {
+    const element = document
+      .elementFromPoint(x, y)
+      ?.closest<HTMLElement>(".taskline[data-task-id]");
+    const anchor = byId(element?.dataset.taskId);
+    if (!element || !anchor || !canReorder(source, anchor)) return null;
+    const box = element.getBoundingClientRect();
+    return { anchor, after: y > box.top + box.height / 2 };
+  }
   function completeTask(r: Row) {
     void run(
       () => batch(completion(r, blocks, zone, today)),
@@ -485,23 +509,106 @@ function App() {
           d.status === "done" ? "completedTask" : "",
           dragged === r.id ? "dragSource" : "",
           landed === r.id ? "dragLanded" : "",
+          insertion?.id === r.id
+            ? insertion.after
+              ? "insertAfter"
+              : "insertBefore"
+            : "",
         ].join(" ")}
         key={r.id}
+        data-task-id={r.id}
         draggable={!busy && !project?.data.archived}
         onDragStart={(e) => {
           e.dataTransfer.setData("text/dayflow", r.id);
           e.dataTransfer.effectAllowed = "move";
           setDragged(r.id);
           setLanded("");
+          setInsertion(null);
         }}
-        onDragEnd={() => {
-          setDragged("");
+        onDragEnd={clearDrag}
+        onDragOver={(e) => {
+          if (!canReorder(byId(dragged), r)) return;
+          e.preventDefault();
+          e.stopPropagation();
+          e.dataTransfer.dropEffect = "move";
+          const box = e.currentTarget.getBoundingClientRect();
+          setInsertion({
+            id: r.id,
+            after: e.clientY > box.top + box.height / 2,
+          });
           setTarget(null);
+        }}
+        onDragLeave={(e) => {
+          if (
+            !(e.relatedTarget instanceof Node) ||
+            !e.currentTarget.contains(e.relatedTarget)
+          )
+            setInsertion((current) => (current?.id === r.id ? null : current));
+        }}
+        onDrop={(e) => {
+          const source = byId(e.dataTransfer.getData("text/dayflow"));
+          if (!canReorder(source, r)) return;
+          e.preventDefault();
+          e.stopPropagation();
+          const box = e.currentTarget.getBoundingClientRect();
+          reorder(source!, r, e.clientY > box.top + box.height / 2);
         }}
         onAnimationEnd={() => {
           if (landed === r.id) setLanded("");
         }}
       >
+        {grouping === "section" && !project?.data.archived && (
+          <button
+            type="button"
+            className="taskDragHandle"
+            disabled={busy}
+            aria-label={t("moveTask")}
+            title={t("moveTask")}
+            onDragStart={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+            }}
+            onPointerDown={(e) => {
+              if (e.button !== 0 || busy) return;
+              e.preventDefault();
+              e.currentTarget.setPointerCapture(e.pointerId);
+              setDragged(r.id);
+              setLanded("");
+            }}
+            onPointerMove={(e) => {
+              if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+              const hit = pointerTarget(r, e.clientX, e.clientY);
+              setInsertion(
+                hit ? { id: hit.anchor.id, after: hit.after } : null,
+              );
+            }}
+            onPointerUp={(e) => {
+              if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+              const hit = pointerTarget(r, e.clientX, e.clientY);
+              e.currentTarget.releasePointerCapture(e.pointerId);
+              if (hit) reorder(r, hit.anchor, hit.after);
+              else clearDrag();
+            }}
+            onLostPointerCapture={clearDrag}
+            onPointerCancel={clearDrag}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                clearDrag();
+                return;
+              }
+              if (!["ArrowUp", "ArrowDown"].includes(e.key)) return;
+              e.preventDefault();
+              const siblings = filtered.filter((task) =>
+                sameTaskSection(task, r),
+              );
+              const index = siblings.findIndex((task) => task.id === r.id);
+              const anchor = siblings[index + (e.key === "ArrowUp" ? -1 : 1)];
+              if (anchor) reorder(r, anchor, e.key === "ArrowDown");
+            }}
+          >
+            <span aria-hidden="true">⠿</span>
+          </button>
+        )}
         <TaskCheck task={r} lang={lang} busy={busy} complete={completeTask} />
         <button className="item" onClick={() => editor(r)}>
           <strong>{d.title}</strong>
@@ -582,14 +689,6 @@ function App() {
   const scoped = project
     ? tasks.filter((r) => r.data.project === project.id)
     : tasks;
-  const leaves = scoped.filter(
-    (r) => !scoped.some((s) => s.data.parent === r.id),
-  );
-  const completed = leaves.filter((r) => r.data.status === "done").length;
-  const nearest = scoped
-    .filter((r) => r.data.due && r.data.status !== "done")
-    .map((r) => r.data.due!)
-    .sort()[0];
   const active = project ? "projects" : selected ? "tasks" : page;
   const openBlock = (date = today) =>
     edit(
@@ -714,17 +813,12 @@ function App() {
   }
   return (
     <div className="shell">
-      <aside className={mobileMenu ? "expanded" : ""}>
-        <div className="brand">
-          <b>≋</b> DayFlow{" "}
-          <button
-            className="mobileNav"
-            aria-label={t("workspace")}
-            onClick={() => setMobileMenu(!mobileMenu)}
-          >
-            ☰
-          </button>
-        </div>
+      <Sidebar
+        narrow={narrow}
+        mobileOpen={mobileMenu}
+        setMobileOpen={setMobileMenu}
+        lang={lang}
+      >
         <button className="sideAdd" disabled={!ready || busy} onClick={addTask}>
           <i aria-hidden="true">＋</i>
           {t("quickAdd")}
@@ -736,7 +830,7 @@ function App() {
             nav("tasks");
             requestAnimationFrame(() =>
               document
-                .querySelector<HTMLInputElement>(".toolbar input")
+                .querySelector<HTMLInputElement>(".toolbarSearch")
                 ?.focus(),
             );
           }}
@@ -776,20 +870,49 @@ function App() {
         <details className="sideProjects" open>
           <summary>{t("projects")}</summary>
           {activeProjects.map((p) => (
-            <button
+            <div
+              className={"sideProjectRow" + (p.id === page ? " sel" : "")}
               key={p.id}
-              className={p.id === page ? "sel" : ""}
-              onClick={() => nav(p.id)}
             >
-              #　{p.data.title}
-              <small>
-                {
-                  tasks.filter(
-                    (r) => r.data.project === p.id && r.data.status !== "done",
-                  ).length
-                }
-              </small>
-            </button>
+              <button
+                className="sideProjectLink"
+                aria-current={p.id === page ? "page" : undefined}
+                onClick={() => nav(p.id)}
+              >
+                <span
+                  className="projectDot"
+                  aria-hidden="true"
+                  style={{ background: projectColor(p) }}
+                />
+                <span className="projectName">{p.data.title}</span>
+                <span className="projectTaskCount" aria-hidden="true">
+                  {
+                    tasks.filter(
+                      (r) =>
+                        r.data.project === p.id && r.data.status !== "done",
+                    ).length
+                  }
+                </span>
+              </button>
+              <button
+                className="sideProjectEdit"
+                aria-label={t("editProject") + " · " + p.data.title}
+                title={t("editProject")}
+                onClick={() => editor(p)}
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  aria-hidden="true"
+                >
+                  <path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15Z" />
+                </svg>
+              </button>
+            </div>
           ))}
         </details>
         <small>{t("views")}</small>
@@ -816,7 +939,7 @@ function App() {
         <footer>
           <span className="dot" /> {t(cloud ? "cloud" : "local")}
         </footer>
-      </aside>
+      </Sidebar>
       <main>
         <header>
           <span>
@@ -1097,19 +1220,48 @@ function App() {
                     ? projects.filter((r) => r.data.archived)
                     : activeProjects
                   ).map((r) => (
-                    <button
-                      className="projectCard"
-                      key={r.id}
-                      onClick={() => nav(r.id)}
-                    >
-                      <small>{t(r.data.status || "doing")}</small>
-                      <h2>{r.data.title}</h2>
-                      <p>{r.data.goal}</p>
-                      <small>
-                        {tasks.filter((s) => s.data.project === r.id).length}{" "}
-                        {t("task")}
-                      </small>
-                    </button>
+                    <article className="projectCard" key={r.id}>
+                      <button
+                        className="projectCardOpen"
+                        onClick={() => nav(r.id)}
+                      >
+                        <span
+                          className="projectDot"
+                          aria-hidden="true"
+                          style={{ background: projectColor(r) }}
+                        />
+                        <h2>{r.data.title}</h2>
+                        {r.data.goal && <p>{r.data.goal}</p>}
+                        <small>
+                          {tasks.filter((s) => s.data.project === r.id).length}{" "}
+                          {t("task")}
+                        </small>
+                      </button>
+                      <div className="projectCardActions">
+                        <button onClick={() => editor(r)}>{t("edit")}</button>
+                        <button
+                          disabled={busy}
+                          onClick={() => {
+                            if (
+                              r.data.archived ||
+                              window.confirm(
+                                t("archiveConfirm").replace(
+                                  "{x}",
+                                  r.data.title,
+                                ),
+                              )
+                            )
+                              toggleArchive(r);
+                          }}
+                        >
+                          {t(
+                            r.data.archived
+                              ? "restoreProject"
+                              : "archiveProject",
+                          )}
+                        </button>
+                      </div>
+                    </article>
                   ))}
                   {!(showArchived
                     ? projects.length - activeProjects.length
@@ -1117,80 +1269,13 @@ function App() {
                 </div>
               </>
             )}
-            {project && (
-              <article className="projectSummary">
-                <div className="projectActions">
-                  {project.data.archived ? (
-                    <button
-                      className="primary"
-                      disabled={busy}
-                      onClick={() => toggleArchive(project)}
-                    >
-                      {t("restoreProject")}
-                    </button>
-                  ) : (
-                    <button onClick={() => editor(project)}>{t("edit")}</button>
-                  )}
-                  {!project.data.archived && (
-                    <div className="moreMenu">
-                      <button
-                        aria-label={t("moreActions")}
-                        aria-expanded={projectMenu}
-                        onClick={() => setProjectMenu(!projectMenu)}
-                      >
-                        ⋯
-                      </button>
-                      {projectMenu && (
-                        <div className="menuPanel" role="menu">
-                          <button
-                            role="menuitem"
-                            onClick={() => {
-                              setProjectMenu(false);
-                              document
-                                .querySelector<HTMLDetailsElement>(
-                                  ".sectionManager",
-                                )
-                                ?.setAttribute("open", "");
-                            }}
-                          >
-                            {t("manageSections")}
-                          </button>
-                          <button
-                            role="menuitem"
-                            className="danger"
-                            disabled={busy}
-                            onClick={() => {
-                              setProjectMenu(false);
-                              if (
-                                window.confirm(
-                                  t("archiveConfirm").replace(
-                                    "{x}",
-                                    project.data.title,
-                                  ),
-                                )
-                              )
-                                toggleArchive(project);
-                            }}
-                          >
-                            {t("archiveProject")}
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-                <p>{project.data.goal}</p>
-                <strong>
-                  {t("progress")}　{completed}/{leaves.length}
-                </strong>
-                <progress value={completed} max={leaves.length || 1} />
-                <small>
-                  {t("doing")}{" "}
-                  {scoped.filter((r) => r.data.status === "doing").length}
-                  {"　·　"}
-                  {t("nextDue")} {nearest ? dateLabel(nearest) : "—"}
-                </small>
-              </article>
+            {project?.data.archived && (
+              <p className="archivedProjectNotice">
+                {t("archivedNotice")}{" "}
+                <button disabled={busy} onClick={() => toggleArchive(project)}>
+                  {t("restoreProject")}
+                </button>
+              </p>
             )}
             {selected?.data.kind === "view" && (
               <button onClick={() => editor(selected)}>{t("edit")}</button>
@@ -1201,102 +1286,99 @@ function App() {
               selected) && (
               <>
                 <div className="toolbar">
+                  <div
+                    className="toolbarControls"
+                    role="group"
+                    aria-label={t("viewOptions")}
+                  >
+                    {(["project", "status", "priority"] as const)
+                      .filter(
+                        (k) =>
+                          (!project && page !== "inbox") || k !== "project",
+                      )
+                      .map((k) => (
+                        <select
+                          aria-label={t(k)}
+                          className={"filterSelect " + k}
+                          key={k}
+                          value={filters[k] || ""}
+                          onChange={(e) =>
+                            filter({ ...filters, [k]: e.target.value })
+                          }
+                        >
+                          <option value="">
+                            {t(k)} · {t("all")}
+                          </option>
+                          {(k === "project"
+                            ? projects.map((r) => [r.id, r.data.title])
+                            : (k === "status" ? states : priorities).map(
+                                (v) => [v, t(v)],
+                              )
+                          ).map(([v, l]) => (
+                            <option key={v} value={v}>
+                              {l}
+                            </option>
+                          ))}
+                        </select>
+                      ))}
+                    <input
+                      className="tagFilter"
+                      aria-label={t("tag")}
+                      placeholder={t("tag")}
+                      value={filters.tags || ""}
+                      onChange={(e) =>
+                        filter({ ...filters, tags: e.target.value })
+                      }
+                    />
+                    <button
+                      onClick={() =>
+                        edit(
+                          fresh("view", {
+                            ...filters,
+                            project: project?.id || filters.project,
+                          }),
+                        )
+                      }
+                    >
+                      {t("view")}
+                    </button>
+                    <select
+                      className="sortSelect"
+                      aria-label={t("sort")}
+                      value={sort}
+                      onChange={(e) => changeDisplay({ sort: e.target.value })}
+                    >
+                      {["section", "manual", "title", "priority", "due"].map(
+                        (l) => (
+                          <option key={l} value={l}>
+                            {t(l === "section" ? "timePrioritySort" : l)}
+                          </option>
+                        ),
+                      )}
+                    </select>
+                    <select
+                      className="groupSelect"
+                      aria-label={t("group")}
+                      value={group}
+                      onChange={(e) => changeDisplay({ group: e.target.value })}
+                    >
+                      {["auto", "section", "status", "priority"].map((k) => (
+                        <option key={k} value={k}>
+                          {t(k)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <span className="resultCount">
+                    {filtered.length} {t("taskCount")}
+                  </span>
                   <input
+                    className="toolbarSearch"
                     placeholder={t("search")}
                     aria-label={t("search")}
                     value={search}
                     onChange={(e) => query(e.target.value)}
                   />
-                  <button
-                    aria-expanded={advanced}
-                    aria-controls="view-options"
-                    onClick={() => setAdvanced(!advanced)}
-                  >
-                    ☷ {t("viewOptions")}
-                    {Object.values(filters).filter(Boolean).length > 0
-                      ? " · " + Object.values(filters).filter(Boolean).length
-                      : ""}
-                  </button>
-                  <span className="resultCount">
-                    {filtered.length} {t("taskCount")}
-                  </span>
-                </div>
-                <div
-                  className="tools optionsPanel"
-                  id="view-options"
-                  hidden={!advanced}
-                >
-                  {(["project", "status", "priority"] as const)
-                    .filter(
-                      (k) => (!project && page !== "inbox") || k !== "project",
-                    )
-                    .map((k) => (
-                      <select
-                        aria-label={t(k)}
-                        key={k}
-                        value={filters[k] || ""}
-                        onChange={(e) =>
-                          filter({ ...filters, [k]: e.target.value })
-                        }
-                      >
-                        <option value="">
-                          {t(k)} · {t("all")}
-                        </option>
-                        {(k === "project"
-                          ? projects.map((r) => [r.id, r.data.title])
-                          : (k === "status" ? states : priorities).map((v) => [
-                              v,
-                              t(v),
-                            ])
-                        ).map(([v, l]) => (
-                          <option key={v} value={v}>
-                            {l}
-                          </option>
-                        ))}
-                      </select>
-                    ))}
-                  <input
-                    aria-label={t("tag")}
-                    placeholder={t("tag")}
-                    value={filters.tags || ""}
-                    onChange={(e) =>
-                      filter({ ...filters, tags: e.target.value })
-                    }
-                  />
-                  <button
-                    onClick={() =>
-                      edit(
-                        fresh("view", {
-                          ...filters,
-                          project: project?.id || filters.project,
-                        }),
-                      )
-                    }
-                  >
-                    {t("view")}
-                  </button>
-                  <select
-                    aria-label={t("sort")}
-                    value={sort}
-                    onChange={(e) => changeDisplay({ sort: e.target.value })}
-                  >
-                    {["section", "title", "priority", "due"].map((l) => (
-                      <option key={l} value={l}>
-                        {t(l === "section" ? "smartSort" : l)}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    aria-label={t("group")}
-                    value={group}
-                    onChange={(e) => changeDisplay({ group: e.target.value })}
-                  >
-                    {["auto", "section", "status", "priority"].map((k) => (
-                      <option key={k} value={k}>
-                        {t(k)}
-                      </option>
-                    ))}
-                  </select>
                 </div>
                 {(search || Object.values(filters).some(Boolean)) && (
                   <div className="filterSummary">
@@ -1506,6 +1588,14 @@ function App() {
                             className={
                               r.data.status === "done" ? "completedTask" : ""
                             }
+                            onClick={(e) => {
+                              if (
+                                !(e.target as HTMLElement).closest(
+                                  "button, a, input, select, textarea",
+                                )
+                              )
+                                editor(r);
+                            }}
                           >
                             <td>
                               <div className="tableTask">
@@ -1596,6 +1686,7 @@ function App() {
                               e.preventDefault();
                               e.dataTransfer.dropEffect = "move";
                               setTarget(g);
+                              setInsertion(null);
                             } else setTarget(null);
                           }}
                           onDragLeave={(e) => {
@@ -1612,8 +1703,7 @@ function App() {
                             const r = byId(
                               e.dataTransfer.getData("text/dayflow"),
                             );
-                            setDragged("");
-                            setTarget(null);
+                            clearDrag();
                             if (
                               r?.data.kind === "task" &&
                               grouping !== "date" &&
@@ -1622,7 +1712,13 @@ function App() {
                               void run(async () => {
                                 await save({
                                   ...r,
-                                  data: { ...r.data, ...groupData(g) },
+                                  data: {
+                                    ...r.data,
+                                    ...groupData(g),
+                                    ...(grouping === "section"
+                                      ? { position: undefined }
+                                      : {}),
+                                  },
                                 });
                               }).then((saved) => {
                                 if (saved) setLanded(r.id);

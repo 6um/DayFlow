@@ -17,6 +17,11 @@ const fields = z
     reminder: z.string().optional(),
     monthDay: z.string().optional(),
     rank: z.string().optional(),
+    position: z
+      .string()
+      .regex(/^\d+$/)
+      .optional()
+      .describe("Manual sibling order, stored as an integer string"),
     color: z.string().optional(),
     status: z.enum(["todo", "doing", "done"]).optional(),
     completedAt: z.string().optional(),

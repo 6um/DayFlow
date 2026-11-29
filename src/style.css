@@ -1845,3 +1845,427 @@ aside.expanded .sideSettings {
   overflow-anchor: none;
   scroll-behavior: auto;
 }
+
+/* Collapsible navigation keeps all width for the workspace when hidden. */
+.shell {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.shell:has(> aside[hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.shell > aside {
+  min-width: 0;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 22px;
+}
+.brand b {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+.sidebarToggle {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 6px;
+  border: 0;
+  background: transparent;
+  color: #526a60;
+}
+.brand .sidebarToggle {
+  margin-left: auto;
+}
+.sidebarReopen {
+  position: fixed;
+  z-index: 8;
+  left: 12px;
+  top: 12px;
+  background: #f8f7f4;
+  border: 1px solid #e8e7e3;
+}
+.shell:has(> aside[hidden]) main > header {
+  padding-left: 44px;
+}
+.sidebarResizer {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  z-index: 9;
+  cursor: col-resize;
+  touch-action: none;
+}
+.sidebarResizer:hover,
+.sidebarResizer.resizing,
+.sidebarResizer:focus-visible {
+  background: #33745755;
+}
+.shell:has(.resizing) {
+  cursor: col-resize;
+  user-select: none;
+}
+.sideProjectRow {
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+}
+.sideProjectRow:hover,
+.sideProjectRow.sel {
+  background: #e8eee5;
+}
+.sideProjects .sideProjectLink {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  width: 0;
+}
+.projectDot {
+  display: inline-block;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.projectName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.projectTaskCount {
+  margin-left: auto;
+  color: #697067;
+  font-size: 12px;
+}
+aside .sideProjectEdit {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  padding: 8px;
+  opacity: 0;
+}
+.sideProjectRow:hover .sideProjectEdit,
+.sideProjectRow:focus-within .sideProjectEdit,
+.sideProjectRow.sel .sideProjectEdit {
+  opacity: 1;
+}
+.projectCardOpen {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.projectCardOpen .projectDot {
+  margin-bottom: 10px;
+}
+.projectCardActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+}
+.projectCardActions button {
+  font-size: 14px;
+}
+.toolbar {
+  flex-wrap: nowrap;
+}
+.toolbar > button {
+  flex: none;
+  white-space: nowrap;
+}
+.toolbar .resultCount {
+  flex: none;
+  width: auto;
+  margin-left: 4px;
+  white-space: nowrap;
+}
+.toolbar input {
+  flex: 0 1 260px;
+  width: 260px;
+  min-width: 0;
+  margin-left: auto;
+}
+.tableWrap tbody tr {
+  cursor: pointer;
+}
+.tableWrap tbody tr:hover {
+  background: #f5f8f3;
+}
+.timeLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 13px;
+  color: #59685c;
+}
+.timeInput {
+  position: relative;
+}
+.timeField {
+  display: flex;
+  align-items: center;
+  border: 1px solid #cdd8ce;
+  border-radius: 7px;
+  background: white;
+}
+.composer .timeField input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+}
+.timeField > button {
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  margin-right: 2px;
+  border: 0;
+}
+.timePopover {
+  position: absolute;
+  top: calc(100% + 5px);
+  right: 0;
+  z-index: 5;
+  width: 180px;
+  padding: 10px;
+  border: 1px solid #dce3d8;
+  border-radius: 10px;
+  background: white;
+  box-shadow: 0 8px 24px #1d3b2c26;
+}
+.timeColumns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  text-align: center;
+}
+.timeColumns > div > span {
+  display: block;
+  padding-bottom: 8px;
+}
+.timeValues {
+  height: 176px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.timeValues button {
+  display: block;
+  width: 100%;
+  border: 0;
+  padding: 9px 6px;
+}
+.timeValues button[aria-pressed="true"] {
+  background: #2f6f4f;
+  color: white;
+}
+.timePopover .timeDone {
+  width: 100%;
+  margin-top: 8px;
+  padding: 7px;
+}
+@media (max-width: 800px) {
+  .sidebarReopen.brandMenu {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: #153f38;
+  }
+  .brandMenu img {
+    display: block;
+    border-radius: inherit;
+  }
+  .shell > aside {
+    position: fixed;
+    z-index: 21;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(300px, 85vw);
+    height: 100dvh;
+    padding: 18px 14px;
+    gap: 9px;
+    box-shadow: 8px 0 30px #193e3620;
+  }
+  .shell > aside.expanded {
+    animation: sidebar-slide-in 200ms ease-out;
+  }
+  .sidebarBackdrop {
+    position: fixed;
+    z-index: 20;
+    inset: 0;
+    border: 0;
+    border-radius: 0;
+    background: #17271d44;
+  }
+  .shell > aside nav {
+    display: grid;
+    overflow: visible;
+  }
+  .shell > aside nav button {
+    padding: 8px 12px;
+  }
+  .shell > aside small,
+  .shell > aside footer {
+    display: block;
+  }
+  .sideProjectEdit {
+    opacity: 1 !important;
+  }
+  .shell > main {
+    padding-top: 56px;
+  }
+  .toolbar {
+    gap: 6px;
+  }
+  .toolbar > button {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .toolbar input {
+    width: 100px;
+    font-size: 14px;
+  }
+  .toolbar .resultCount {
+    font-size: 12px;
+    margin-left: 0;
+  }
+}
+@keyframes sidebar-slide-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell > aside.expanded {
+    animation: none;
+  }
+}
+
+/* Always-visible filters share one row with the count and right-hand search. */
+.toolbarControls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  padding: 4px;
+  margin-left: -4px;
+}
+.toolbarControls > * {
+  flex: none;
+  height: 36px;
+  font-size: 14px;
+}
+.toolbarControls .filterSelect {
+  width: 124px;
+  padding: 7px;
+}
+.toolbarControls .filterSelect.status {
+  width: 110px;
+}
+.toolbarControls input.tagFilter {
+  flex: none;
+  width: 84px;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+}
+.toolbarControls .sortSelect {
+  width: 146px;
+}
+.toolbarControls .groupSelect {
+  width: 100px;
+}
+.toolbarControls button {
+  padding: 7px 10px;
+  white-space: nowrap;
+}
+.toolbar input.toolbarSearch {
+  flex: 0 1 180px;
+  width: 180px;
+  min-width: 120px;
+  height: 36px;
+  font-size: 14px;
+}
+@media (max-width: 800px) {
+  .toolbar input.toolbarSearch {
+    flex: 0 0 120px;
+    width: 120px;
+  }
+  .toolbarControls select {
+    max-width: none;
+  }
+}
+
+/* Show a precise insertion edge while keeping task contents clickable. */
+.taskline[data-task-id] {
+  position: relative;
+}
+.taskDragHandle {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: #89958b;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  opacity: 0;
+}
+.taskline:hover > .taskDragHandle,
+.taskline:focus-within > .taskDragHandle,
+.dragSource > .taskDragHandle {
+  opacity: 1;
+}
+.taskDragHandle:active {
+  cursor: grabbing;
+}
+.taskline.insertBefore::before,
+.taskline.insertAfter::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 3px;
+  background: #337457;
+  pointer-events: none;
+}
+.taskline.insertBefore::before {
+  top: -4px;
+}
+.taskline.insertAfter::after {
+  bottom: -4px;
+}
+@media (hover: none), (max-width: 800px) {
+  .taskDragHandle {
+    opacity: 1;
+    width: 28px;
+    min-height: 40px;
+  }
+}

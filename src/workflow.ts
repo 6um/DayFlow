@@ -13,6 +13,82 @@ export const rankOf = (d: Data) =>
   d.rank ||
   { high: "p1", normal: "p3", low: "p4" }[d.priority || "normal"] ||
   "p4";
+
+/** Manual positions belong to a project's section and sibling level. */
+export function sortTasks(
+  tasks: Row[],
+  blocks: Row[],
+  zone: string,
+  sort: string,
+) {
+  const agenda = new Map(tasks.map((r) => [r.id, agendaKey(r, blocks, zone)]));
+  const position = (r: Row) =>
+    r.data.position && /^\d+$/.test(r.data.position)
+      ? Number(r.data.position)
+      : Number.MAX_SAFE_INTEGER;
+  return [...tasks].sort((a, b) => {
+    if (sort === "manual") {
+      const delta = position(a) - position(b);
+      if (delta) return delta;
+    }
+    return (
+      Number(a.data.status === "done") - Number(b.data.status === "done") ||
+      (sort === "priority"
+        ? rankOf(a.data).localeCompare(rankOf(b.data))
+        : sort === "due"
+          ? (a.data.due || "z").localeCompare(b.data.due || "z")
+          : sort === "title"
+            ? a.data.title.localeCompare(b.data.title)
+            : 0) ||
+      (agenda.get(a.id)! < agenda.get(b.id)!
+        ? -1
+        : agenda.get(a.id)! > agenda.get(b.id)!
+          ? 1
+          : 0)
+    );
+  });
+}
+
+export function sameTaskSection(a: Row, b: Row) {
+  return (
+    a.data.kind === "task" &&
+    b.data.kind === "task" &&
+    (a.data.project || "") === (b.data.project || "") &&
+    (a.data.section || "") === (b.data.section || "") &&
+    (a.data.parent || "") === (b.data.parent || "")
+  );
+}
+
+/** Reindex all siblings, including filtered-out tasks, in one revision-checked batch. */
+export function reorderTasks(
+  ordered: Row[],
+  sourceId: string,
+  anchorId: string,
+  after: boolean,
+) {
+  const source = ordered.find((r) => r.id === sourceId);
+  const anchor = ordered.find((r) => r.id === anchorId);
+  if (
+    !source ||
+    !anchor ||
+    sourceId === anchorId ||
+    !sameTaskSection(source, anchor)
+  )
+    return [];
+  const siblings = ordered.filter((r) => sameTaskSection(r, source));
+  const next = siblings.filter((r) => r.id !== sourceId);
+  next.splice(
+    next.findIndex((r) => r.id === anchorId) + Number(after),
+    0,
+    source,
+  );
+  if (next.every((r, i) => r.id === siblings[i].id)) return [];
+  return next.flatMap((r, i) =>
+    r.data.position === String(i + 1)
+      ? []
+      : [{ row: { ...r, data: { ...r.data, position: String(i + 1) } } }],
+  );
+}
 const cnWeekdays = "日一二三四五六天",
   enWeekdays = [
     "sunday",

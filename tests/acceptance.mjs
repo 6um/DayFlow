@@ -36,6 +36,45 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(process.env.DAYFLOW_LOCAL_URL);
   await page.getByLabel("Interface language").click();
+  // Navigation can resize by drag/keyboard and remembers desktop collapse and width.
+  const separator = page.getByRole("separator", { name: "调整侧边栏宽度" });
+  const grip = await separator.boundingBox();
+  await page.mouse.move(grip.x + 3, 100);
+  await page.mouse.down();
+  await page.mouse.move(300, 100, { steps: 5 });
+  await page.mouse.up();
+  assert.equal(await separator.getAttribute("aria-valuenow"), "300");
+  await separator.press("ArrowLeft");
+  assert.equal(await separator.getAttribute("aria-valuenow"), "290");
+  await page.getByRole("button", { name: "关闭侧边栏", exact: true }).click();
+  await page.reload();
+  await page.getByRole("button", { name: "打开侧边栏", exact: true }).waitFor();
+  assert.equal(await page.locator("aside").isVisible(), false);
+  await page.getByRole("button", { name: "打开侧边栏", exact: true }).click();
+  assert.equal(await separator.getAttribute("aria-valuenow"), "290");
+  await separator.press("Home");
+  await separator.press("ArrowRight");
+  await separator.press("ArrowRight");
+  await separator.press("ArrowRight");
+  await page.keyboard.press("/");
+  assert.equal(
+    await page
+      .locator(".toolbarSearch")
+      .evaluate((el) => el === document.activeElement),
+    true,
+  );
+  await page.getByRole("button", { name: "今天", exact: true }).first().click();
+  for (const file of [
+    "/favicon.svg",
+    "/favicon-32.png",
+    "/apple-touch-icon.png",
+  ]) {
+    const response = await page.request.get(
+      new URL(file, process.env.DAYFLOW_LOCAL_URL).href,
+    );
+    assert.equal(response.status(), 200);
+    assert.match(response.headers()["content-type"], /image/);
+  }
   await page.getByRole("button", { name: "新建任务" }).click();
   assert.equal(
     await page
@@ -44,13 +83,43 @@ try {
       .count(),
     0,
   );
-  await page.getByLabel("名称", { exact: true }).fill("Review report");
+  await page.getByLabel("名称", { exact: true }).fill("Review report 13:45");
   await page.getByLabel("持续时长（分钟）").fill("45");
   const today = new Intl.DateTimeFormat("sv-SE", {
     timeZone: "Europe/Berlin",
   }).format(new Date());
   await page.getByLabel("计划日期", { exact: true }).fill(today);
-  await page.getByLabel("开始时间", { exact: true }).fill("14:00");
+  const timeTrigger = page.getByRole("button", {
+    name: "选择时间",
+    exact: true,
+  });
+  await timeTrigger.click();
+  await page
+    .getByRole("group", { name: "时", exact: true })
+    .getByRole("button", { name: "14", exact: true })
+    .click();
+  await page
+    .getByRole("group", { name: "分", exact: true })
+    .getByRole("button", { name: "00", exact: true })
+    .click();
+  assert.equal(await page.locator(".timePopover").count(), 0);
+  assert.equal(
+    await page.getByLabel("开始时间", { exact: true }).inputValue(),
+    "14:00",
+  );
+  await timeTrigger.click();
+  await timeTrigger.press("Escape");
+  assert.equal(await page.locator(".timePopover").count(), 0);
+  assert.equal(await page.getByRole("dialog").count(), 1);
+  await timeTrigger.click();
+  await page.getByLabel("名称", { exact: true }).click();
+  assert.equal(await page.locator(".timePopover").count(), 0);
+  await timeTrigger.click();
+  await page
+    .locator(".timePopover")
+    .getByRole("button", { name: "完成", exact: true })
+    .click();
+  assert.equal(await page.locator(".timePopover").count(), 0);
   await page.getByLabel("截止日期").fill(today);
   await page
     .getByRole("dialog")
@@ -104,13 +173,16 @@ try {
   await cli("idea", "Phone capture");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
+  await page.getByRole("button", { name: "打开侧边栏", exact: true }).click();
   await page.getByRole("button", { name: "收件箱" }).click();
+  assert.equal(await page.locator("aside").isVisible(), false);
   await page.getByText("Phone capture").waitFor();
   assert.ok(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
   );
+  await page.setViewportSize({ width: 1360, height: 860 });
   const project = await cli(
     "create",
     JSON.stringify({ kind: "project", title: "Release", status: "doing" }),
@@ -162,7 +234,11 @@ try {
   await page.getByText("Other task", { exact: true }).waitFor();
   await chooseLayout("表格");
   await page.getByRole("button", { name: "项目", exact: true }).click();
-  await page.locator(".projectCard").filter({ hasText: "Release" }).click();
+  await page
+    .locator(".projectCard")
+    .filter({ hasText: "Release" })
+    .locator(".projectCardOpen")
+    .click();
   await page.setViewportSize({ width: 1360, height: 860 });
   const projectLayout = layoutButton;
   assert.equal(
@@ -216,9 +292,45 @@ try {
     .getByText("Review report", { exact: true })
     .waitFor();
   assert.equal(await page.getByText("Proofread", { exact: true }).count(), 1);
-  await page.getByRole("button", { name: /筛选与显示/ }).click();
+  assert.equal(
+    await page.getByRole("button", { name: /筛选与显示/ }).count(),
+    0,
+  );
+  await page.getByRole("group", { name: "筛选与显示", exact: true }).waitFor();
   await page.getByText("Proofread", { exact: true }).waitFor();
-  await page.getByRole("button", { name: "编辑", exact: true }).click();
+  assert.equal(await page.locator(".projectSummary, progress").count(), 0);
+  const toolbar = await page.locator(".toolbar").boundingBox();
+  const searchBox = await page
+    .getByLabel("搜索任务", { exact: true })
+    .boundingBox();
+  assert.ok(searchBox.x + searchBox.width > toolbar.x + toolbar.width - 2);
+  const filterControls = page.getByRole("group", {
+    name: "筛选与显示",
+    exact: true,
+  });
+  const controlTops = await filterControls
+    .locator("select, input, button")
+    .evaluateAll((es) => es.map((el) => el.getBoundingClientRect().top));
+  assert.ok(Math.max(...controlTops) - Math.min(...controlTops) < 1);
+  await filterControls.getByLabel("状态", { exact: true }).selectOption("todo");
+  await page
+    .getByRole("heading", { name: "没有匹配的任务", exact: true })
+    .waitFor();
+  await page
+    .locator(".taskline")
+    .filter({ hasText: "Review report" })
+    .waitFor({ state: "hidden" });
+  assert.equal(
+    await page
+      .locator(".taskline")
+      .filter({ hasText: "Review report" })
+      .count(),
+    0,
+  );
+  await filterControls.getByLabel("状态", { exact: true }).selectOption("");
+  await page
+    .getByRole("button", { name: "编辑项目 · Release", exact: true })
+    .click();
   await page.getByLabel("项目颜色").selectOption("#7549a9");
   await page
     .getByRole("dialog")
@@ -248,11 +360,42 @@ try {
       .count(),
     0,
   );
-  // Archiving now lives in the project "more" menu and asks for confirmation.
+  const colorDot = page
+    .locator(".sideProjectRow")
+    .filter({ hasText: "Release" })
+    .locator(".projectDot");
+  await separator.press("Home");
+  assert.ok(
+    await page
+      .locator(".sideProjectRow")
+      .filter({ hasText: "Release" })
+      .locator(".projectName")
+      .evaluate((el) => el.getBoundingClientRect().width > 40),
+  );
+  assert.ok(
+    await page
+      .locator("aside")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  );
+  await separator.press("ArrowRight");
+  await separator.press("ArrowRight");
+  await separator.press("ArrowRight");
+  assert.equal(
+    await colorDot.evaluate((el) => getComputedStyle(el).backgroundColor),
+    "rgb(117, 73, 169)",
+  );
+  // Project administration lives in Projects and keeps archive confirmation.
+  await page.getByRole("button", { name: "项目", exact: true }).click();
   page.once("dialog", (d) => d.accept());
-  await page.getByRole("button", { name: "更多操作", exact: true }).click();
-  await page.getByRole("menuitem", { name: "归档项目", exact: true }).click();
-  await page.getByRole("button", { name: "恢复项目", exact: true }).waitFor();
+  await page
+    .locator(".projectCard")
+    .filter({ hasText: "Release" })
+    .getByRole("button", { name: "归档项目", exact: true })
+    .click();
+  await page
+    .locator(".projectCard")
+    .filter({ hasText: "Release" })
+    .waitFor({ state: "hidden" });
   await page.getByRole("button", { name: "所有任务", exact: true }).click();
   assert.equal(await layoutButton("表格").getAttribute("aria-pressed"), "true");
   await page.getByText("Other task", { exact: true }).waitFor();
@@ -262,9 +405,15 @@ try {
   );
   await page.getByRole("button", { name: "项目", exact: true }).click();
   await page.getByLabel("已归档项目").check();
-  await page.locator(".projectCard").filter({ hasText: "Release" }).click();
+  await page
+    .locator(".projectCard")
+    .filter({ hasText: "Release" })
+    .locator(".projectCardOpen")
+    .click();
   await page.getByRole("button", { name: "恢复项目", exact: true }).click();
-  await page.getByRole("button", { name: "更多操作", exact: true }).waitFor();
+  await page
+    .getByRole("button", { name: "编辑项目 · Release", exact: true })
+    .waitFor();
   assert.equal(
     await projectLayout("日历").getAttribute("aria-pressed"),
     "true",
@@ -353,9 +502,18 @@ try {
   await page.getByRole("button", { name: "所有任务", exact: true }).click();
   await chooseLayout("表格");
   await page
-    .locator("tbody")
-    .getByRole("button", { name: "Prototype", exact: true })
+    .locator("tbody tr")
+    .filter({ hasText: "Prototype" })
+    .locator("td")
+    .nth(2)
     .click();
+  assert.equal(
+    await page
+      .getByRole("dialog")
+      .getByLabel("名称", { exact: true })
+      .inputValue(),
+    "Prototype",
+  );
   await page.getByRole("button", { name: "复制任务", exact: true }).click();
   await page.getByRole("dialog").waitFor({ state: "hidden" });
   const copies = await cli("list", "task", "Prototype");
@@ -587,7 +745,7 @@ try {
     project.id,
   );
   await page.reload();
-  await page.getByRole("button", { name: /#.*Release/ }).click();
+  await page.locator(".sideProjectLink").filter({ hasText: "Release" }).click();
   await projectLayout("日历").click();
   await page.getByLabel("日历范围").selectOption("week");
   await page
@@ -822,7 +980,7 @@ try {
     );
   }
   await page.reload();
-  await page.getByRole("button", { name: /#.*Release/ }).click();
+  await page.locator(".sideProjectLink").filter({ hasText: "Release" }).click();
   const retained = page.locator("tbody tr").filter({ hasText: "Flow QA" });
   await retained
     .getByRole("button", { name: "重新打开任务", exact: true })
@@ -846,10 +1004,216 @@ try {
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
   );
-  await page.getByRole("button", { name: /筛选与显示/ }).click();
+  assert.equal(
+    await page.getByRole("button", { name: /筛选与显示/ }).count(),
+    0,
+  );
+  await page.getByRole("group", { name: "筛选与显示", exact: true }).waitFor();
   assert.ok(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  );
+  const mobileControls = await page
+    .locator(".toolbar")
+    .evaluate((el) =>
+      [...el.children].map((child) => child.getBoundingClientRect().top),
+    );
+  assert.ok(Math.max(...mobileControls) - Math.min(...mobileControls) < 15);
+  assert.ok(
+    await page
+      .locator(".toolbarControls")
+      .evaluate((el) => el.scrollWidth > el.clientWidth),
+  );
+  const mobileSearch = await page.locator(".toolbarSearch").boundingBox();
+  assert.ok(mobileSearch.x + mobileSearch.width <= 390);
+  const mobileTrigger = page.getByRole("button", {
+    name: "打开侧边栏",
+    exact: true,
+  });
+  assert.equal(
+    await mobileTrigger.locator("img").getAttribute("src"),
+    "/favicon.svg",
+  );
+  const mainBeforeDrawer = await page.locator("main").boundingBox();
+  await page.getByRole("button", { name: "打开侧边栏", exact: true }).click();
+  await page.waitForFunction(() => {
+    const drawer = document.querySelector("aside");
+    return (
+      getComputedStyle(drawer).position === "fixed" &&
+      Math.abs(drawer.getBoundingClientRect().left) < 1
+    );
+  });
+  const drawerBounds = await page.locator("aside").boundingBox();
+  assert.equal(drawerBounds.y, 0);
+  assert.equal(drawerBounds.height, 844);
+  assert.ok(drawerBounds.width <= 390 * 0.85);
+  assert.equal(
+    await page
+      .locator("aside")
+      .evaluate((el) => getComputedStyle(el).animationName),
+    "sidebar-slide-in",
+  );
+  assert.deepEqual(await page.locator("main").boundingBox(), mainBeforeDrawer);
+  await page
+    .locator(".sidebarBackdrop")
+    .click({ position: { x: 375, y: 400 } });
+  assert.equal(await page.locator("aside").isVisible(), false);
+  await mobileTrigger.click();
+  await page
+    .locator(".sideProjectLink")
+    .filter({ hasText: "Release" })
+    .waitFor();
+  await page
+    .getByRole("button", { name: "关闭侧边栏", exact: true })
+    .last()
+    .click();
+  assert.equal(await page.locator("aside").isVisible(), false);
+  assert.deepEqual(errors, []);
+  // Persist a same-section reorder across board/list, reload, and undo.
+  await page.setViewportSize({ width: 1360, height: 860 });
+  const reorderProject = await cli(
+    "create",
+    JSON.stringify({
+      kind: "project",
+      title: "Reorder QA",
+      sections: "Queue\nElsewhere",
+    }),
+  );
+  const reorderRows = [];
+  for (const name of ["A", "B", "C"])
+    reorderRows.push(
+      await cli(
+        "create",
+        JSON.stringify({
+          kind: "task",
+          title: "Reorder " + name,
+          project: reorderProject.id,
+          section: "Queue",
+          status: "todo",
+        }),
+      ),
+    );
+  const reorderChild = await cli(
+    "create",
+    JSON.stringify({
+      kind: "task",
+      title: "Reorder child",
+      project: reorderProject.id,
+      section: "Queue",
+      parent: reorderRows[1].id,
+      status: "todo",
+    }),
+  );
+  const outside = await cli(
+    "create",
+    JSON.stringify({
+      kind: "task",
+      title: "Reorder outside",
+      project: reorderProject.id,
+      section: "Elsewhere",
+      status: "todo",
+    }),
+  );
+  await page.reload();
+  await page
+    .locator(".sideProjectLink")
+    .filter({ hasText: "Reorder QA" })
+    .click();
+  await chooseLayout("看板");
+  const queue = page
+    .locator(".kanban article")
+    .filter({ has: page.getByRole("heading", { name: /^Queue/ }) });
+  const taskRow = (i) => page.locator(`[data-task-id="${reorderRows[i].id}"]`);
+  const assertOrder = async (ids) => {
+    await page.waitForFunction(
+      ({ ids }) =>
+        JSON.stringify(
+          [...document.querySelectorAll(".taskline[data-task-id]")]
+            .map((r) => r.dataset.taskId)
+            .filter((id) => ids.includes(id)),
+        ) === JSON.stringify(ids),
+      { ids },
+    );
+  };
+  await taskRow(2).dragTo(taskRow(0), {
+    sourcePosition: { x: 80, y: 20 },
+    targetPosition: { x: 80, y: 3 },
+  });
+  await page
+    .getByRole("status")
+    .filter({ hasText: "任务顺序已保存" })
+    .waitFor();
+  await assertOrder([reorderRows[2].id, reorderRows[0].id, reorderRows[1].id]);
+  assert.equal(
+    await page.getByLabel("排序", { exact: true }).inputValue(),
+    "manual",
+  );
+  const stored = await cli("list", "task");
+  for (const [index, id] of [
+    reorderRows[2].id,
+    reorderRows[0].id,
+    reorderRows[1].id,
+  ].entries())
+    assert.equal(
+      stored.find((r) => r.id === id).data.position,
+      String(index + 1),
+    );
+  assert.equal(
+    stored.find((r) => r.id === reorderChild.id).data.parent,
+    reorderRows[1].id,
+  );
+  assert.equal(
+    stored.find((r) => r.id === outside.id).data.position,
+    undefined,
+  );
+  const [orderChange] = await cli("history");
+  await page.reload();
+  await page
+    .locator(".sideProjectLink")
+    .filter({ hasText: "Reorder QA" })
+    .click();
+  await assertOrder([reorderRows[2].id, reorderRows[0].id, reorderRows[1].id]);
+  await chooseLayout("列表");
+  await assertOrder([reorderRows[2].id, reorderRows[0].id, reorderRows[1].id]);
+  await cli("undo", String(orderChange.id));
+  await page.reload();
+  await page
+    .locator(".sideProjectLink")
+    .filter({ hasText: "Reorder QA" })
+    .click();
+  await assertOrder(reorderRows.map((r) => r.id));
+  // Keyboard and touch handles perform the same revision-checked reorder.
+  await taskRow(2).locator(".taskDragHandle").press("ArrowUp");
+  await assertOrder([reorderRows[0].id, reorderRows[2].id, reorderRows[1].id]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await taskRow(1).locator(".taskDragHandle").scrollIntoViewIfNeeded();
+  const touchGrip = await taskRow(1).locator(".taskDragHandle").boundingBox();
+  const touchAnchor = await taskRow(0).boundingBox();
+  const touch = await page.context().newCDPSession(page);
+  await touch.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x: touchGrip.x + 8, y: touchGrip.y + 8 }],
+  });
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [{ x: touchAnchor.x + 80, y: touchAnchor.y + 3 }],
+  });
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await touch.detach();
+  await assertOrder([reorderRows[1].id, reorderRows[0].id, reorderRows[2].id]);
+  assert.equal(
+    (await cli("list", "task")).find((r) => r.id === reorderRows[1].id).data
+      .position,
+    "1",
+  );
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
     ),
   );
   assert.deepEqual(errors, []);

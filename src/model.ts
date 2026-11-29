@@ -10,6 +10,7 @@ export type Data = {
   reminder?: string;
   monthDay?: string;
   rank?: string;
+  position?: string;
   color?: string;
   status?: string;
   completedAt?: string;

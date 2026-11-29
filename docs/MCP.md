@@ -47,7 +47,7 @@ Use `dayflow_complete` to preserve recurring-task behavior. For quick creation, 
 
 Updates are field patches. Changing only `planDate` does not move existing time blocks; update those blocks separately. Use the CLI `apply` command for atomic changes across multiple records. Backup, restore, and preferences are also handled through the CLI. `agenda` returns time blocks; query `list` for tasks without a scheduled session.
 
-Data fields such as `duration` use strings. Priority values are `high`, `normal`, or `low`; P1–P4 values use `rank=p1/p2/p3/p4`. Quick input sets these values together.
+Data fields such as `duration` use strings. Tasks may include `position`, an integer string for manual order within the same project, section, and parent level. The Web UI saves sibling reorders atomically with revision checks and undo. If updating several positions through an agent, use CLI `apply` for an atomic batch; the position only controls views using Manual order. Priority values are `high`, `normal`, or `low`; P1–P4 values use `rank=p1/p2/p3/p4`. Quick input sets these values together.
 
 ## Cloud access
 

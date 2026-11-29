@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { TimeInput } from "./TimeInput";
 import {
   day,
   fresh,
@@ -63,8 +64,8 @@ export function TaskComposer({
       ),
     })),
   );
-  const [extra, setExtra] = useState(
-      !row.revision ? row.data.start?.slice(11, 16) || "" : "",
+  const [extra, setExtra] = useState<string | undefined>(
+      !row.revision ? row.data.start?.slice(11, 16) : undefined,
     ),
     [children, setChildren] = useState<string[]>([]),
     [child, childText] = useState("");
@@ -148,7 +149,7 @@ export function TaskComposer({
               },
             },
           });
-      const clock = parsed.clock || (slots.length ? "" : extra);
+      const clock = slots.length ? "" : (extra ?? parsed.clock);
       const start = clock
         ? (data.planDate || day(Date.now(), zone)) + "T" + clock
         : "";
@@ -363,7 +364,7 @@ export function TaskComposer({
                     type="button"
                     className="linkButton"
                     onClick={() => {
-                      setExtra("");
+                      setExtra(undefined);
                       setSlots([
                         ...slots,
                         {
@@ -455,14 +456,14 @@ export function TaskComposer({
                 ))}
               </div>
               {slots.length === 0 && (
-                <label>
-                  {t("startTime")}
-                  <input
-                    type="time"
-                    value={parsed.clock || extra}
-                    onChange={(e) => setExtra(e.target.value)}
+                <div className="timeLabel">
+                  <span>{t("startTime")}</span>
+                  <TimeInput
+                    lang={lang}
+                    value={extra ?? parsed.clock}
+                    onChange={setExtra}
                   />
-                </label>
+                </div>
               )}
               <label>
                 {t("duration")}

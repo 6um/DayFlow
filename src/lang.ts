@@ -1,5 +1,21 @@
 import i18next from "i18next";
 const pairs = {
+  manual: ["手动排序", "Manual order"],
+  position: ["任务顺序", "Task order"],
+  tasksReordered: ["任务顺序已保存", "Task order saved"],
+  moveTask: [
+    "拖动排序，也可按上下方向键移动",
+    "Drag to reorder, or use Up/Down keys",
+  ],
+  timePrioritySort: ["时间与优先级", "Time & priority"],
+  openSidebar: ["打开侧边栏", "Open sidebar"],
+  closeSidebar: ["关闭侧边栏", "Close sidebar"],
+  resizeSidebar: ["调整侧边栏宽度", "Resize sidebar"],
+  editProject: ["编辑项目", "Edit project"],
+  chooseTime: ["选择时间", "Choose time"],
+  hour: ["时", "Hour"],
+  minute: ["分", "Minute"],
+  donePicking: ["完成", "Done"],
   tomorrow: ["明天", "Tomorrow"],
   nextMonday: ["下周一", "Next Monday"],
   quickDates: ["快捷日期", "Quick dates"],

@@ -1,6 +1,83 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { quickParse, completion, agendaKey } from "../src/workflow.ts";
+import {
+  quickParse,
+  completion,
+  agendaKey,
+  sortTasks,
+  reorderTasks,
+} from "../src/workflow.ts";
+
+test("manual reorder preserves hidden siblings, parents, other sections and record versions", () => {
+  const row = (id, data = {}) => ({
+    id,
+    revision: 7,
+    data: {
+      kind: "task",
+      title: id,
+      project: "p",
+      section: "work",
+      status: "todo",
+      ...data,
+    },
+  });
+  const rows = [
+    row("a"),
+    row("hidden"),
+    row("b"),
+    row("c", { status: "done" }),
+    row("child", { parent: "b" }),
+    row("else", { section: "other" }),
+    row("foreign", { project: "other" }),
+  ];
+  const changes = reorderTasks(rows, "c", "a", false);
+  assert.deepEqual(
+    changes.map(({ row }) => [row.id, row.data.position]),
+    [
+      ["c", "1"],
+      ["a", "2"],
+      ["hidden", "3"],
+      ["b", "4"],
+    ],
+  );
+  assert.ok(changes.every(({ row }) => row.revision === 7));
+  assert.equal(changes[0].row.data.status, "done");
+  assert.equal(rows[0].data.position, undefined);
+  for (const anchor of ["c", "child", "else", "foreign", "missing"])
+    assert.deepEqual(reorderTasks(rows, "c", anchor, false), []);
+  assert.deepEqual(reorderTasks(rows, "a", "hidden", false), []);
+  assert.deepEqual(
+    reorderTasks(rows, "a", "b", true).map(({ row }) => row.id),
+    ["hidden", "b", "a", "c"],
+  );
+});
+
+test("manual order overrides time and completion only when selected, with an automatic fallback", () => {
+  const row = (id, data) => ({
+    id,
+    revision: 1,
+    data: { kind: "task", title: id, ...data },
+  });
+  const rows = [
+    row("a", { planDate: "2026-11-29", position: "2" }),
+    row("b", { planDate: "2026-11-30", position: "1", status: "done" }),
+    row("c", { planDate: "2026-12-01" }),
+  ];
+  const ids = (sort) =>
+    sortTasks(rows, [], "Europe/Berlin", sort).map((r) => r.id);
+  assert.deepEqual(ids("manual"), ["b", "a", "c"]);
+  assert.deepEqual(ids("section"), ["a", "c", "b"]);
+  assert.deepEqual(ids("title"), ["a", "c", "b"]);
+  assert.deepEqual(
+    sortTasks(
+      rows.map((r) => ({ ...r, data: { ...r.data, position: undefined } })),
+      [],
+      "Europe/Berlin",
+      "manual",
+    ).map((r) => r.id),
+    ids("section"),
+  );
+});
 test("bilingual quick add keeps unknown projects and separates deadlines from planned dates", () => {
   const project = { id: "abc", data: { title: "Lab" } };
   for (const input of [
