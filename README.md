@@ -25,7 +25,7 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed in the terminal (normally `http://127.0.0.1:5173`). Keep the server running while using the web app, CLI, or MCP server in local mode. No cloud account is required. Use the language control to switch between English and Simplified Chinese.
+Open the local URL printed in the terminal (normally `http://127.0.0.1:5173`). Keep the server running while using the web app, CLI, or MCP server in local mode. No cloud account is required.
 
 Local data persists in `.local/postgres`, separate from browser storage. Local mode only accepts loopback access, so it cannot be opened directly from another device. Use the cloud setup below for your phone.
 
