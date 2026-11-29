@@ -2,7 +2,7 @@
 
 A personal workspace for tasks, ideas, and time planning, with calendar views, local storage, optional cloud sync, and CLI/MCP access for AI agents.
 
-DayFlow runs in your browser and is designed for desktop and mobile use, including Mac and iPhone. The web interface supports English and Simplified Chinese.
+DayFlow runs in your browser, with a responsive interface for desktops, tablets, and phones. The web interface supports English and Simplified Chinese.
 
 ## Features
 
