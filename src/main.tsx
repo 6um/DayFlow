@@ -1,0 +1,2137 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { createRoot } from "react-dom/client";
+import { TaskCheck } from "./TaskCheck";
+import { TaskComposer } from "./TaskComposer";
+import { Reminders } from "./Reminders";
+import { projectColor, projectPalette } from "./projectColor";
+import { Planner } from "./Planner";
+import {
+  agendaKey,
+  completion,
+  quickParse,
+  rankOf,
+  priorityFor,
+  ranks,
+} from "./workflow";
+import { cloud, read, save, undo, batch } from "./api";
+import {
+  day,
+  fresh,
+  instant,
+  localTime,
+  prefId,
+  shift,
+  type Data,
+  type Row,
+  type Snapshot,
+} from "./model";
+import { translator } from "./lang";
+import "./style.css";
+
+function suggestedEnd(
+  start: string,
+  duration: string | undefined,
+  zone: string,
+) {
+  const minutes = Number(duration) || 60;
+  return localTime(
+    new Date(Date.parse(instant(start, zone)) + minutes * 60000).toISOString(),
+    zone,
+  );
+}
+type Notice = { key: string; id?: number; text?: string; open?: string };
+const states = ["todo", "doing", "done"],
+  priorities = ["high", "normal", "low"];
+const initialLang =
+  localStorage.getItem("dayflow-language") ||
+  (navigator.language.startsWith("zh") ? "zh" : "en");
+const icons: Record<string, string> = {
+  today: "◷",
+  inbox: "▱",
+  upcoming: "◴",
+  tasks: "☷",
+  calendar: "▦",
+  projects: "▤",
+  history: "↶",
+};
+function App() {
+  const [session, setSession] = useState(!cloud),
+    [snap, setSnap] = useState<Snapshot>({ records: [], history: [] });
+  const [ready, setReady] = useState(false),
+    [error, err] = useState(""),
+    [busy, lock] = useState(false);
+  const [lang, language] = useState(initialLang),
+    [page, go] = useState("today"),
+    [draft, edit] = useState<Row | null>(null);
+  const [quick, typeQuick] = useState(""),
+    [filters, filter] = useState<Record<string, string>>({});
+  const [layouts, setLayouts] = useState<Record<string, string>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem("dayflow-layouts") || "{}");
+    } catch {
+      return {};
+    }
+  });
+  const [display, setDisplay] = useState<
+    Record<string, { group?: string; sort?: string }>
+  >(() => {
+    try {
+      return JSON.parse(localStorage.getItem("dayflow-display") || "{}");
+    } catch {
+      return {};
+    }
+  });
+  const layout = layouts[page] || (page === "calendar" ? "calendar" : "list");
+  const { group = "auto", sort = "section" } = display[page] || {};
+  function chooseLayout(value: string) {
+    const next = { ...layouts, [page]: value };
+    setLayouts(next);
+    localStorage.setItem("dayflow-layouts", JSON.stringify(next));
+  }
+  function changeDisplay(options: { group?: string; sort?: string }) {
+    const next = { ...display, [page]: { ...display[page], ...options } };
+    setDisplay(next);
+    localStorage.setItem("dayflow-display", JSON.stringify(next));
+  }
+  const [showArchived, setShowArchived] = useState(false);
+  const [advanced, setAdvanced] = useState(false);
+  const [captureKind, setCaptureKind] = useState("task");
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [projectMenu, setProjectMenu] = useState(false),
+    [columnDraft, setColumnDraft] = useState("");
+  const [narrow, setNarrow] = useState(
+    () => window.matchMedia("(max-width: 800px)").matches,
+  );
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 800px)");
+    const update = () => setNarrow(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  useEffect(() => {
+    if (!projectMenu) return;
+    const close = (e: PointerEvent) => {
+      if (!(e.target as HTMLElement).closest?.(".moreMenu"))
+        setProjectMenu(false);
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [projectMenu]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+  const [folded, setFolded] = useState<string[]>([]),
+    [sectionInput, setSectionInput] = useState("");
+  const [sectionEdit, setSectionEdit] = useState<string | null>(null),
+    [sectionName, setSectionName] = useState("");
+  const [dragged, setDragged] = useState(""),
+    [target, setTarget] = useState<string | null>(null),
+    [landed, setLanded] = useState("");
+  const [search, query] = useState(""),
+    [mobileMenu, setMobileMenu] = useState(false);
+  const t = translator(lang),
+    rows = snap.records.filter((r) => r.data),
+    of = (kind: string) => rows.filter((r) => r.data.kind === kind);
+  const pref = rows.find((r) => r.id === prefId),
+    zone = pref?.data.zone || "Europe/Berlin";
+  const today = day(Date.now(), zone),
+    projects = of("project"),
+    tasks = of("task"),
+    blocks = of("block");
+  const activeProjects = projects.filter((r) => !r.data.archived);
+  const archivedIds = new Set(
+    projects.filter((r) => r.data.archived).map((r) => r.id),
+  );
+  const scheduleDates = new Map<string, string[]>();
+  for (const b of blocks) {
+    const id = b.data.task!;
+    const date = day(Date.parse(b.data.start!), zone);
+    const last = day(Date.parse(b.data.end!) - 1, zone);
+    scheduleDates.set(id, [...(scheduleDates.get(id) || []), date, last]);
+  }
+  const datesOf = (r: Row) =>
+    [
+      r.data.planDate,
+      r.data.due && localTime(r.data.due, zone).slice(0, 10),
+      ...(scheduleDates.get(r.id) || []),
+    ].filter((d): d is string => !!d);
+  const doneToday = (r: Row) =>
+    !!r.data.completedAt && day(Date.parse(r.data.completedAt), zone) === today;
+  /** Open work whose scheduled days (or, without a schedule, the deadline) are all in the past. */
+  const isOverdue = (r: Row) => {
+    if (r.data.status === "done") return false;
+    const plan = [r.data.planDate, ...(scheduleDates.get(r.id) || [])].filter(
+      (d): d is string => !!d,
+    );
+    const due = r.data.due && localTime(r.data.due, zone).slice(0, 10);
+    return (
+      (!!due && due < today) ||
+      (plan.length > 0 && plan.every((d) => d < today))
+    );
+  };
+  const dateGroup = (r: Row) => {
+    const dates = datesOf(r).sort();
+    return dates.find((d) => d >= today) || dates[0] || "";
+  };
+  const selected = rows.find((r) => r.id === page),
+    project = selected?.data.kind === "project" ? selected : null;
+  const byId = (id?: string) => rows.find((r) => r.id === id);
+  const format = (date: string, opts: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(lang, {
+      ...opts,
+      timeZone: date.length === 10 ? "UTC" : zone,
+    }).format(new Date(date));
+  const time = (iso: string) =>
+    format(iso, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const dateLabel = (date: string) =>
+    format(date, { month: "short", day: "numeric" });
+  const relativeDay = (date: string) =>
+    date === today
+      ? t("today")
+      : date === shift(today, 1)
+        ? t("tomorrow")
+        : format(date, { month: "short", day: "numeric", weekday: "short" });
+  function report(e: unknown) {
+    const msg = String(e);
+    err(
+      msg.includes("revision_conflict")
+        ? "conflict"
+        : msg.includes("linked_record")
+          ? "linked"
+          : msg.includes("invalidTime")
+            ? "invalidTime"
+            : "failed",
+    );
+  }
+  async function refresh() {
+    const data = await read();
+    setSnap(data);
+    setReady(true);
+    const l = data.records.find((r) => r.id === prefId)?.data?.lang;
+    if (l) {
+      language(l);
+      localStorage.setItem("dayflow-language", l);
+    }
+  }
+  useEffect(() => {
+    if (!cloud) return;
+    const { data } = cloud.auth.onAuthStateChange((_event, s) =>
+      setSession(!!s),
+    );
+    return () => data.subscription.unsubscribe();
+  }, []);
+  useEffect(() => {
+    if (!session) return;
+    const update = () => refresh().catch(report);
+    update();
+    window.addEventListener("focus", update);
+    const timer = window.setInterval(() => {
+      if (!document.hidden) update();
+    }, 20000);
+    return () => {
+      window.removeEventListener("focus", update);
+      window.clearInterval(timer);
+    };
+  }, [session]);
+  useEffect(() => {
+    document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+  }, [lang]);
+  async function run(
+    fn: () => Promise<unknown>,
+    close = false,
+    message: string | (() => Omit<Notice, "id">) = "updated",
+  ) {
+    if (busy) return;
+    lock(true);
+    err("");
+    setNotice(null);
+    try {
+      const result = await fn();
+      if (typeof result === "number") {
+        const info = typeof message === "string" ? { key: message } : message();
+        setNotice({
+          ...info,
+          id: info.key === "undone" ? undefined : result,
+        });
+      }
+      if (close) edit(null);
+      await refresh();
+      return true;
+    } catch (e) {
+      report(e);
+    } finally {
+      lock(false);
+    }
+  }
+  const captureParsed = quickParse(quick, today, activeProjects);
+  async function captureTask() {
+    if (captureKind === "idea") {
+      const id = await save(fresh("idea", { title: quick.trim() }));
+      typeQuick("");
+      captured = { key: "addedTo", text: t("inbox") };
+      return id;
+    }
+    const d = fresh("task", {
+      status: "todo",
+      priority: "normal",
+      duration: "60",
+      planDate: page === "today" ? today : "",
+      ...captureParsed.fields,
+      title: captureParsed.title,
+    });
+    const start = captureParsed.clock
+      ? instant(d.data.planDate + "T" + captureParsed.clock, zone)
+      : "";
+    const slot = start
+      ? fresh("block", {
+          task: d.id,
+          start,
+          end: new Date(
+            Date.parse(start) + Number(d.data.duration) * 60000,
+          ).toISOString(),
+        })
+      : undefined;
+    const id = await save(d, false, slot);
+    typeQuick("");
+    captured = {
+      key: "addedTo",
+      text: byId(d.data.project)?.data.title || t("inbox"),
+      open: d.id,
+    };
+    return id;
+  }
+  let captured: Omit<Notice, "id"> = { key: "updated" };
+  const prefs = () => pref || { ...fresh("pref", { zone, lang }), id: prefId };
+  function toggle() {
+    const l = lang === "en" ? "zh" : "en";
+    language(l);
+    localStorage.setItem("dayflow-language", l);
+    if (session && ready) {
+      const p = prefs();
+      void run(() => save({ ...p, data: { ...p.data, lang: l } }));
+    }
+  }
+  function nav(p: string, f: Record<string, string> = {}) {
+    go(p);
+    setMobileMenu(false);
+    setSectionInput("");
+    setSectionEdit(null);
+    filter(f);
+    query("");
+    typeQuick("");
+    setCaptureKind("task");
+    setProjectMenu(false);
+  }
+  const addTask = () =>
+    edit(
+      fresh("task", {
+        priority: "normal",
+        duration: "60",
+        status: "todo",
+        project: project?.id || filters.project || "",
+        planDate: page === "today" ? today : "",
+      }),
+    );
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (!ready || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "Escape" && draft) {
+        edit(null);
+        return;
+      }
+      if (
+        draft ||
+        /input|textarea|select/i.test((e.target as HTMLElement).tagName)
+      )
+        return;
+      if (e.key.toLowerCase() === "q") {
+        e.preventDefault();
+        addTask();
+      }
+      if (e.key === "/") {
+        e.preventDefault();
+        nav("tasks");
+        requestAnimationFrame(() =>
+          document.querySelector<HTMLInputElement>(".toolbar input")?.focus(),
+        );
+      }
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [draft, ready, page, filters.project, today]);
+  function editor(r: Row) {
+    if (r.data.kind === "task") {
+      edit(r);
+      return;
+    }
+    const d = { ...r.data };
+    for (const k of ["start", "end", "due"] as const)
+      if (d[k]) d[k] = localTime(d[k]!, zone);
+    edit({ ...r, data: d });
+  }
+  const filtered = tasks.filter(
+    (r) =>
+      (project
+        ? r.data.project === project.id
+        : !archivedIds.has(r.data.project || "")) &&
+      (page !== "inbox" || !r.data.project) &&
+      (page !== "today" ||
+        (r.data.status === "done"
+          ? doneToday(r) || datesOf(r).includes(today)
+          : datesOf(r).some((d) => d <= today))) &&
+      (page !== "upcoming" ||
+        (datesOf(r).length > 0 &&
+          (r.data.status !== "done" ||
+            doneToday(r) ||
+            dateGroup(r) >= today))) &&
+      (page !== "calendar" || layout === "calendar" || datesOf(r).length > 0) &&
+      ["project", "priority", "status"].every(
+        (k) => !filters[k] || r.data[k as keyof Data] === filters[k],
+      ) &&
+      (!filters.tags ||
+        r.data.tags
+          ?.split(/[,，]/)
+          .map((s) => s.trim())
+          .includes(filters.tags)) &&
+      [r.data.title, r.data.description, r.data.tags, r.data.place]
+        .join(" ")
+        .toLowerCase()
+        .includes(search.toLowerCase()),
+  );
+  const agendaOrder = new Map(
+    filtered.map((r) => [r.id, agendaKey(r, blocks, zone)]),
+  );
+  filtered.sort(
+    (a, b) =>
+      Number(a.data.status === "done") - Number(b.data.status === "done") ||
+      (sort === "priority"
+        ? rankOf(a.data).localeCompare(rankOf(b.data))
+        : sort === "due"
+          ? (a.data.due || "z").localeCompare(b.data.due || "z")
+          : sort === "title"
+            ? a.data.title.localeCompare(b.data.title)
+            : 0) ||
+      (agendaOrder.get(a.id)! < agendaOrder.get(b.id)!
+        ? -1
+        : agendaOrder.get(a.id)! > agendaOrder.get(b.id)!
+          ? 1
+          : 0),
+  );
+  function completeTask(r: Row) {
+    void run(
+      () => batch(completion(r, blocks, zone, today)),
+      false,
+      r.data.status === "done"
+        ? "taskReopened"
+        : r.data.repeat
+          ? "repeatAdvanced"
+          : "taskCompleted",
+    );
+  }
+  function toggleArchive(p: Row) {
+    void run(
+      () =>
+        save({
+          ...p,
+          data: { ...p.data, archived: p.data.archived ? "" : "yes" },
+        }),
+      false,
+      p.data.archived ? "projectRestored" : "projectArchived",
+    );
+  }
+  function rescheduleToToday(list: Row[]) {
+    const open = list.filter((r) => r.data.status !== "done");
+    const ops = open.flatMap((r) => [
+      { row: { ...r, data: { ...r.data, planDate: today } } },
+      ...blocks
+        .filter(
+          (b) =>
+            b.data.task === r.id &&
+            day(Date.parse(b.data.start!), zone) < today,
+        )
+        .map((b) => {
+          const start = instant(
+            today + localTime(b.data.start!, zone).slice(10),
+            zone,
+          );
+          const end = new Date(
+            Date.parse(start) +
+              Date.parse(b.data.end!) -
+              Date.parse(b.data.start!),
+          ).toISOString();
+          return { row: { ...b, data: { ...b.data, start, end } } };
+        }),
+    ]);
+    if (ops.length)
+      void run(
+        () => batch(ops),
+        false,
+        () => ({ key: "movedToToday", text: String(open.length) }),
+      );
+  }
+  function taskLine(r: Row) {
+    const d = r.data,
+      segments = blocks
+        .filter((b) => b.data.task === r.id)
+        .sort((a, b) => a.data.start!.localeCompare(b.data.start!));
+    const next =
+      segments.find((b) => Date.parse(b.data.end!) > Date.now()) || segments[0];
+    return (
+      <div
+        className={[
+          "taskline",
+          d.status === "done" ? "completedTask" : "",
+          dragged === r.id ? "dragSource" : "",
+          landed === r.id ? "dragLanded" : "",
+        ].join(" ")}
+        key={r.id}
+        draggable={!busy && !project?.data.archived}
+        onDragStart={(e) => {
+          e.dataTransfer.setData("text/dayflow", r.id);
+          e.dataTransfer.effectAllowed = "move";
+          setDragged(r.id);
+          setLanded("");
+        }}
+        onDragEnd={() => {
+          setDragged("");
+          setTarget(null);
+        }}
+        onAnimationEnd={() => {
+          if (landed === r.id) setLanded("");
+        }}
+      >
+        <TaskCheck task={r} lang={lang} busy={busy} complete={completeTask} />
+        <button className="item" onClick={() => editor(r)}>
+          <strong>{d.title}</strong>
+          {d.description && <small>{d.description}</small>}
+          {next && (
+            <small
+              className={"scheduleText" + (isOverdue(r) ? " overdueText" : "")}
+            >
+              {dateLabel(next.data.start!)} {time(next.data.start!)}–
+              {time(next.data.end!)}{" "}
+              {segments.length > 1 && " +" + (segments.length - 1)}
+            </small>
+          )}
+          <small>
+            {[
+              byId(d.project)?.data.title,
+              byId(d.parent)?.data.title,
+              d.duration && d.duration + " " + t("minutes"),
+              d.place,
+              d.tags,
+              !next && d.planDate && dateLabel(d.planDate),
+              d.repeat && t(d.repeat),
+              d.due && t("dueOn") + " " + dateLabel(d.due),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </small>
+        </button>
+      </div>
+    );
+  }
+  const langButton = (
+    <button
+      className="lang"
+      disabled={busy}
+      aria-label={t("language")}
+      onClick={toggle}
+    >
+      {lang === "zh" ? "English" : "简体中文"}
+    </button>
+  );
+  const settingButtons = (
+    <>
+      {langButton} <button onClick={() => editor(prefs())}>{t("pref")}</button>{" "}
+      {cloud && (
+        <button onClick={() => cloud!.auth.signOut()}>{t("logout")}</button>
+      )}
+    </>
+  );
+  if (!session)
+    return (
+      <main className="login">
+        <h1>DayFlow</h1>
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            const { error } = await cloud!.auth.signInWithPassword({
+              email: String(f.get("email")),
+              password: String(f.get("password")),
+            });
+            err(error ? "failed" : "");
+          }}
+        >
+          <label>
+            {t("email")}
+            <input required name="email" type="email" />
+          </label>
+          <label>
+            {t("password")}
+            <input required name="password" type="password" />
+          </label>
+          <button className="primary">{t("login")}</button>
+        </form>
+        {error && t(error)}
+      </main>
+    );
+  const scoped = project
+    ? tasks.filter((r) => r.data.project === project.id)
+    : tasks;
+  const leaves = scoped.filter(
+    (r) => !scoped.some((s) => s.data.parent === r.id),
+  );
+  const completed = leaves.filter((r) => r.data.status === "done").length;
+  const nearest = scoped
+    .filter((r) => r.data.due && r.data.status !== "done")
+    .map((r) => r.data.due!)
+    .sort()[0];
+  const active = project ? "projects" : selected ? "tasks" : page;
+  const openBlock = (date = today) =>
+    edit(
+      fresh("block", {
+        task: filtered[0]?.id,
+        start: date + "T09:00",
+        end: suggestedEnd(date + "T09:00", filtered[0]?.data.duration, zone),
+      }),
+    );
+  const grouping =
+    group === "auto"
+      ? (page === "calendar" && layout !== "calendar") ||
+        page === "upcoming" ||
+        (page === "today" && layout === "list")
+        ? "date"
+        : layout === "board" && !project
+          ? "status"
+          : "section"
+      : group;
+  const groupOf = (r: Row) =>
+    grouping === "date"
+      ? page === "today"
+        ? isOverdue(r)
+          ? "overdue"
+          : today
+        : page === "upcoming" && isOverdue(r)
+          ? "overdue"
+          : page === "upcoming" && dateGroup(r) < today
+            ? today
+            : dateGroup(r)
+      : grouping === "status"
+        ? r.data.status || "todo"
+        : grouping === "priority"
+          ? rankOf(r.data)
+          : r.data.section || "";
+  const sections = project
+    ? [
+        ...new Set([
+          ...(project.data.sections || "").split("\n"),
+          ...scoped.map((r) => r.data.section || ""),
+        ]),
+      ].filter(Boolean)
+    : [];
+  function saveSections(next: string[], from?: string, to?: string) {
+    if (!project) return;
+    return run(async () => {
+      const id = await batch([
+        {
+          row: {
+            ...project,
+            data: { ...project.data, sections: next.join("\n") },
+          },
+        },
+        ...scoped
+          .filter((r) => from && r.data.section === from)
+          .map((r) => ({ row: { ...r, data: { ...r.data, section: to } } })),
+      ]);
+      setSectionEdit(null);
+      setSectionInput("");
+      return id;
+    });
+  }
+  const groups =
+    grouping === "date"
+      ? [...new Set(filtered.map(groupOf))].sort((a, b) =>
+          a === "overdue" ? -1 : b === "overdue" ? 1 : a.localeCompare(b),
+        )
+      : grouping === "status"
+        ? states
+        : grouping === "priority"
+          ? ranks
+          : [...new Set(["", ...sections, ...filtered.map(groupOf)])];
+  const groupData = (g: string) =>
+    grouping === "date"
+      ? { planDate: g === "overdue" ? today : g }
+      : grouping === "priority"
+        ? { rank: g, priority: priorityFor(g) }
+        : grouping === "status"
+          ? { status: g }
+          : { section: g };
+  function planner(scope: Row[]) {
+    return (
+      <Planner
+        tasks={scope}
+        projects={projects}
+        fixedDate={page === "today" ? today : undefined}
+        blocks={blocks}
+        zone={zone}
+        lang={lang}
+        open={editor}
+        busy={busy}
+        complete={completeTask}
+        add={(date, clock) =>
+          edit(
+            fresh("task", {
+              planDate: date,
+              start: clock ? date + "T" + clock : "",
+              project: project?.id || filters.project || "",
+              status: "todo",
+              priority: "low",
+              duration: "30",
+            }),
+          )
+        }
+        schedule={(r) =>
+          edit(
+            fresh("block", {
+              task: r.id,
+              start: today + "T09:00",
+              end: suggestedEnd(today + "T09:00", r.data.duration, zone),
+            }),
+          )
+        }
+        commit={(r, related) =>
+          run(() =>
+            batch([r, ...(related ? [related] : [])].map((row) => ({ row }))),
+          )
+        }
+        report={report}
+      />
+    );
+  }
+  return (
+    <div className="shell">
+      <aside className={mobileMenu ? "expanded" : ""}>
+        <div className="brand">
+          <b>≋</b> DayFlow{" "}
+          <button
+            className="mobileNav"
+            aria-label={t("workspace")}
+            onClick={() => setMobileMenu(!mobileMenu)}
+          >
+            ☰
+          </button>
+        </div>
+        <button className="sideAdd" disabled={!ready || busy} onClick={addTask}>
+          <i aria-hidden="true">＋</i>
+          {t("quickAdd")}
+          <kbd>Q</kbd>
+        </button>
+        <button
+          className="sideSearch"
+          onClick={() => {
+            nav("tasks");
+            requestAnimationFrame(() =>
+              document
+                .querySelector<HTMLInputElement>(".toolbar input")
+                ?.focus(),
+            );
+          }}
+        >
+          <i aria-hidden="true">⌕</i>
+          {t("search")}
+          <kbd>/</kbd>
+        </button>
+        <small>{t("workspace")}</small>
+        <nav>
+          {Object.keys(icons).map((p) => (
+            <button
+              key={p}
+              className={active === p ? "sel" : ""}
+              aria-current={active === p ? "page" : undefined}
+              onClick={() => nav(p)}
+            >
+              <i aria-hidden="true">{icons[p]}</i>
+              {t(p)}
+              {["today", "inbox", "upcoming"].includes(p) && (
+                <span className="navCount" aria-hidden="true">
+                  {tasks.filter(
+                    (r) =>
+                      r.data.status !== "done" &&
+                      !archivedIds.has(r.data.project || "") &&
+                      (p === "inbox"
+                        ? !r.data.project
+                        : datesOf(r).some((d) =>
+                            p === "today" ? d <= today : !!d,
+                          )),
+                  ).length + (p === "inbox" ? of("idea").length : 0) || ""}
+                </span>
+              )}
+            </button>
+          ))}
+        </nav>
+        <details className="sideProjects" open>
+          <summary>{t("projects")}</summary>
+          {activeProjects.map((p) => (
+            <button
+              key={p.id}
+              className={p.id === page ? "sel" : ""}
+              onClick={() => nav(p.id)}
+            >
+              #　{p.data.title}
+              <small>
+                {
+                  tasks.filter(
+                    (r) => r.data.project === p.id && r.data.status !== "done",
+                  ).length
+                }
+              </small>
+            </button>
+          ))}
+        </details>
+        <small>{t("views")}</small>
+        {of("view").map((r) => (
+          <button
+            key={r.id}
+            className="saved"
+            onClick={() => {
+              nav(
+                r.id,
+                Object.fromEntries(
+                  ["project", "priority", "status", "tags"].map((k) => [
+                    k,
+                    r.data[k as keyof Data] || "",
+                  ]),
+                ),
+              );
+            }}
+          >
+            ◇ {r.data.title}
+          </button>
+        ))}
+        {narrow && <div className="sideSettings">{settingButtons}</div>}
+        <footer>
+          <span className="dot" /> {t(cloud ? "cloud" : "local")}
+        </footer>
+      </aside>
+      <main>
+        <header>
+          <span>
+            DayFlow　/　{t(active)}
+            {project && <>　/　{project.data.title}</>}
+          </span>
+          {!narrow && <div>{settingButtons}</div>}
+        </header>
+        <Reminders
+          rows={rows.filter((r) => !archivedIds.has(r.data.project || ""))}
+          zone={zone}
+          lang={lang}
+          open={editor}
+        />
+        <section className="heading">
+          <div>
+            <small>
+              {format(today, {
+                weekday: "long",
+                year: "numeric",
+                month: "long",
+                day: "numeric",
+              })}
+            </small>
+            <h1>{selected?.data.title || t(page)}</h1>
+            {page === "today" && ready && (
+              <p className="daySummary">
+                <span>
+                  ✓{" "}
+                  {t("openCount").replace(
+                    "{n}",
+                    String(
+                      filtered.filter((r) => r.data.status !== "done").length,
+                    ),
+                  )}
+                </span>
+                <span>
+                  ◷{" "}
+                  {t("hoursPlanned").replace(
+                    "{h}",
+                    String(
+                      Math.round(
+                        filtered
+                          .filter((r) => r.data.status !== "done")
+                          .reduce(
+                            (sum, r) => sum + (Number(r.data.duration) || 0),
+                            0,
+                          ) / 6,
+                      ) / 10,
+                    ),
+                  )}
+                </span>
+              </p>
+            )}
+          </div>
+          {page !== "history" && !project?.data.archived && (
+            <button
+              className="primary"
+              disabled={!ready}
+              onClick={
+                page === "projects"
+                  ? () => edit(fresh("project", { status: "doing" }))
+                  : layout === "calendar" && filtered.length
+                    ? () => openBlock()
+                    : addTask
+              }
+            >
+              ＋{" "}
+              {t(
+                page === "projects"
+                  ? "newProject"
+                  : layout === "calendar" && filtered.length
+                    ? "newBlock"
+                    : "add",
+              )}
+            </button>
+          )}
+        </section>
+        {ready &&
+          (["tasks", "today", "upcoming", "calendar", "inbox"].includes(page) ||
+            (selected && selected.data.kind !== "pref")) && (
+            <div
+              className="projectLayouts"
+              role="group"
+              aria-label={t("layout")}
+            >
+              {["list", "board", "calendar", "table"].map((l) => (
+                <button
+                  type="button"
+                  key={l}
+                  aria-pressed={layout === l}
+                  onClick={() => chooseLayout(l)}
+                >
+                  {t(l)}
+                </button>
+              ))}
+            </div>
+          )}
+        {notice && (
+          <div className="saveNotice" role="status">
+            <span>✓ {t(notice.key).replace("{x}", notice.text || "")}</span>
+            {notice.open && byId(notice.open) && (
+              <button
+                onClick={() => {
+                  editor(byId(notice.open)!);
+                  setNotice(null);
+                }}
+              >
+                {t("open")}
+              </button>
+            )}
+            {notice.id !== undefined && (
+              <button
+                disabled={busy}
+                onClick={() => {
+                  const id = notice.id!;
+                  void run(async () => {
+                    await undo(id);
+                    setNotice({ key: "undone" });
+                  });
+                }}
+              >
+                {t("undo")}
+              </button>
+            )}
+            <button aria-label={t("dismiss")} onClick={() => setNotice(null)}>
+              ×
+            </button>
+          </div>
+        )}
+        {error && (
+          <p role="alert">
+            {t(error)}{" "}
+            <button onClick={() => run(async () => {})}>{t("retry")}</button>
+          </p>
+        )}
+        {!ready ? (
+          <p>{t("loading")}</p>
+        ) : (
+          <>
+            {(page === "inbox" || page === "today") && (
+              <form
+                className="capture"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (
+                    quick.trim() &&
+                    (captureKind === "idea" || captureParsed.title)
+                  )
+                    void run(captureTask, false, () => captured);
+                }}
+              >
+                <div className="captureBody">
+                  <input
+                    aria-label={t("captureInput")}
+                    placeholder={t(
+                      captureKind === "task" ? "captureHint" : "quick",
+                    )}
+                    value={quick}
+                    onChange={(e) => typeQuick(e.target.value)}
+                  />
+                  {quick.trim() && captureKind === "task" && (
+                    <div className="capturePreview" aria-live="polite">
+                      {[
+                        "# " +
+                          (byId(captureParsed.fields.project)?.data.title ||
+                            t("inbox")),
+                        (captureParsed.fields.planDate || page === "today") &&
+                          "▦ " +
+                            relativeDay(
+                              captureParsed.fields.planDate || today,
+                            ) +
+                            (captureParsed.clock
+                              ? " " + captureParsed.clock
+                              : ""),
+                        captureParsed.fields.duration &&
+                          "◷ " +
+                            captureParsed.fields.duration +
+                            " " +
+                            t("minutes"),
+                        captureParsed.fields.rank &&
+                          "⚑ " + captureParsed.fields.rank.toUpperCase(),
+                        captureParsed.fields.repeat &&
+                          "↻ " + t(captureParsed.fields.repeat),
+                        captureParsed.fields.due &&
+                          t("dueOn") +
+                            " " +
+                            dateLabel(captureParsed.fields.due),
+                        captureParsed.fields.tags &&
+                          "@ " + captureParsed.fields.tags,
+                      ]
+                        .filter(Boolean)
+                        .map((chip) => (
+                          <span
+                            key={String(chip)}
+                            className={
+                              "chip" +
+                              (String(chip).startsWith("⚑ P")
+                                ? " " + captureParsed.fields.rank
+                                : "")
+                            }
+                          >
+                            {chip}
+                          </span>
+                        ))}
+                      {!captureParsed.title && (
+                        <span className="chip warn">{t("titleRequired")}</span>
+                      )}
+                    </div>
+                  )}
+                </div>
+                {page === "inbox" && (
+                  <select
+                    aria-label={t("captureType")}
+                    value={captureKind}
+                    onChange={(e) => setCaptureKind(e.target.value)}
+                  >
+                    <option value="task">{t("task")}</option>
+                    <option value="idea">{t("idea")}</option>
+                  </select>
+                )}
+                <button
+                  className="primary"
+                  disabled={
+                    busy ||
+                    !quick.trim() ||
+                    (captureKind === "task" && !captureParsed.title)
+                  }
+                >
+                  {t(captureKind === "task" ? "quickAdd" : "capture")} ↵
+                </button>
+              </form>
+            )}
+            {page === "inbox" && of("idea").length > 0 && (
+              <article className="ideaList">
+                <h2>{t("ideasToProcess")}</h2>
+                {of("idea").length
+                  ? of("idea").map((r) => (
+                      <div className="taskline" key={r.id}>
+                        <button className="item" onClick={() => editor(r)}>
+                          {r.data.title}
+                        </button>
+                        <button
+                          onClick={() =>
+                            edit({
+                              ...r,
+                              data: {
+                                ...r.data,
+                                kind: "task",
+                                duration: "60",
+                                status: "todo",
+                                priority: "normal",
+                              },
+                            })
+                          }
+                        >
+                          {t("convert")}
+                        </button>
+                      </div>
+                    ))
+                  : !tasks.some(
+                      (r) => !r.data.project && r.data.status !== "done",
+                    ) && t("empty")}
+              </article>
+            )}
+            {page === "projects" && (
+              <>
+                <label className="inline">
+                  <input
+                    type="checkbox"
+                    checked={showArchived}
+                    onChange={(e) => setShowArchived(e.target.checked)}
+                  />
+                  {t("archivedProjects")}
+                </label>
+                <div className="grid">
+                  {(showArchived
+                    ? projects.filter((r) => r.data.archived)
+                    : activeProjects
+                  ).map((r) => (
+                    <button
+                      className="projectCard"
+                      key={r.id}
+                      onClick={() => nav(r.id)}
+                    >
+                      <small>{t(r.data.status || "doing")}</small>
+                      <h2>{r.data.title}</h2>
+                      <p>{r.data.goal}</p>
+                      <small>
+                        {tasks.filter((s) => s.data.project === r.id).length}{" "}
+                        {t("task")}
+                      </small>
+                    </button>
+                  ))}
+                  {!(showArchived
+                    ? projects.length - activeProjects.length
+                    : activeProjects.length) && <article>{t("empty")}</article>}
+                </div>
+              </>
+            )}
+            {project && (
+              <article className="projectSummary">
+                <div className="projectActions">
+                  {project.data.archived ? (
+                    <button
+                      className="primary"
+                      disabled={busy}
+                      onClick={() => toggleArchive(project)}
+                    >
+                      {t("restoreProject")}
+                    </button>
+                  ) : (
+                    <button onClick={() => editor(project)}>{t("edit")}</button>
+                  )}
+                  {!project.data.archived && (
+                    <div className="moreMenu">
+                      <button
+                        aria-label={t("moreActions")}
+                        aria-expanded={projectMenu}
+                        onClick={() => setProjectMenu(!projectMenu)}
+                      >
+                        ⋯
+                      </button>
+                      {projectMenu && (
+                        <div className="menuPanel" role="menu">
+                          <button
+                            role="menuitem"
+                            onClick={() => {
+                              setProjectMenu(false);
+                              document
+                                .querySelector<HTMLDetailsElement>(
+                                  ".sectionManager",
+                                )
+                                ?.setAttribute("open", "");
+                            }}
+                          >
+                            {t("manageSections")}
+                          </button>
+                          <button
+                            role="menuitem"
+                            className="danger"
+                            disabled={busy}
+                            onClick={() => {
+                              setProjectMenu(false);
+                              if (
+                                window.confirm(
+                                  t("archiveConfirm").replace(
+                                    "{x}",
+                                    project.data.title,
+                                  ),
+                                )
+                              )
+                                toggleArchive(project);
+                            }}
+                          >
+                            {t("archiveProject")}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+                <p>{project.data.goal}</p>
+                <strong>
+                  {t("progress")}　{completed}/{leaves.length}
+                </strong>
+                <progress value={completed} max={leaves.length || 1} />
+                <small>
+                  {t("doing")}{" "}
+                  {scoped.filter((r) => r.data.status === "doing").length}
+                  {"　·　"}
+                  {t("nextDue")} {nearest ? dateLabel(nearest) : "—"}
+                </small>
+              </article>
+            )}
+            {selected?.data.kind === "view" && (
+              <button onClick={() => editor(selected)}>{t("edit")}</button>
+            )}
+            {(["tasks", "today", "upcoming", "calendar", "inbox"].includes(
+              page,
+            ) ||
+              selected) && (
+              <>
+                <div className="toolbar">
+                  <input
+                    placeholder={t("search")}
+                    aria-label={t("search")}
+                    value={search}
+                    onChange={(e) => query(e.target.value)}
+                  />
+                  <button
+                    aria-expanded={advanced}
+                    aria-controls="view-options"
+                    onClick={() => setAdvanced(!advanced)}
+                  >
+                    ☷ {t("viewOptions")}
+                    {Object.values(filters).filter(Boolean).length > 0
+                      ? " · " + Object.values(filters).filter(Boolean).length
+                      : ""}
+                  </button>
+                  <span className="resultCount">
+                    {filtered.length} {t("taskCount")}
+                  </span>
+                </div>
+                <div
+                  className="tools optionsPanel"
+                  id="view-options"
+                  hidden={!advanced}
+                >
+                  {(["project", "status", "priority"] as const)
+                    .filter(
+                      (k) => (!project && page !== "inbox") || k !== "project",
+                    )
+                    .map((k) => (
+                      <select
+                        aria-label={t(k)}
+                        key={k}
+                        value={filters[k] || ""}
+                        onChange={(e) =>
+                          filter({ ...filters, [k]: e.target.value })
+                        }
+                      >
+                        <option value="">
+                          {t(k)} · {t("all")}
+                        </option>
+                        {(k === "project"
+                          ? projects.map((r) => [r.id, r.data.title])
+                          : (k === "status" ? states : priorities).map((v) => [
+                              v,
+                              t(v),
+                            ])
+                        ).map(([v, l]) => (
+                          <option key={v} value={v}>
+                            {l}
+                          </option>
+                        ))}
+                      </select>
+                    ))}
+                  <input
+                    aria-label={t("tag")}
+                    placeholder={t("tag")}
+                    value={filters.tags || ""}
+                    onChange={(e) =>
+                      filter({ ...filters, tags: e.target.value })
+                    }
+                  />
+                  <button
+                    onClick={() =>
+                      edit(
+                        fresh("view", {
+                          ...filters,
+                          project: project?.id || filters.project,
+                        }),
+                      )
+                    }
+                  >
+                    {t("view")}
+                  </button>
+                  <select
+                    aria-label={t("sort")}
+                    value={sort}
+                    onChange={(e) => changeDisplay({ sort: e.target.value })}
+                  >
+                    {["section", "title", "priority", "due"].map((l) => (
+                      <option key={l} value={l}>
+                        {t(l === "section" ? "smartSort" : l)}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label={t("group")}
+                    value={group}
+                    onChange={(e) => changeDisplay({ group: e.target.value })}
+                  >
+                    {["auto", "section", "status", "priority"].map((k) => (
+                      <option key={k} value={k}>
+                        {t(k)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {(search || Object.values(filters).some(Boolean)) && (
+                  <div className="filterSummary">
+                    <span>
+                      {t("filteredResults")}
+                      {search ? ` · “${search}”` : ""}
+                    </span>
+                    <button
+                      onClick={() => {
+                        query("");
+                        filter({});
+                      }}
+                    >
+                      {t("clearFilters")}
+                    </button>
+                  </div>
+                )}
+                {filtered.length === 0 &&
+                  layout !== "calendar" &&
+                  !(page === "inbox" && of("idea").length) && (
+                    <div className="emptyState">
+                      <span className="emptyIcon" aria-hidden="true">
+                        {search || Object.values(filters).some(Boolean)
+                          ? "⌕"
+                          : page === "today"
+                            ? "☀"
+                            : "✓"}
+                      </span>
+                      <h2>
+                        {t(
+                          search || Object.values(filters).some(Boolean)
+                            ? "noMatches"
+                            : page === "today"
+                              ? "todayClear"
+                              : page === "upcoming"
+                                ? "futureClear"
+                                : "startHere",
+                        )}
+                      </h2>
+                      <p>
+                        {t(
+                          search || Object.values(filters).some(Boolean)
+                            ? "adjustFilters"
+                            : page === "today"
+                              ? "todayClearHint"
+                              : "startHereHint",
+                        )}
+                      </p>
+                      {search || Object.values(filters).some(Boolean) ? (
+                        <button
+                          onClick={() => {
+                            query("");
+                            filter({});
+                          }}
+                        >
+                          {t("clearFilters")}
+                        </button>
+                      ) : !project?.data.archived ? (
+                        <button onClick={addTask}>＋ {t("quickAdd")}</button>
+                      ) : null}
+                    </div>
+                  )}
+                {project && !project.data.archived && (
+                  <details className="sectionManager" key={project.id}>
+                    <summary>{t("manageSections")}</summary>
+                    {sections.map((name, index) => (
+                      <div className="sectionManagerRow" key={name}>
+                        {sectionEdit === name ? (
+                          <form
+                            className="sectionForm"
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              const next = sectionName.trim();
+                              if (
+                                next &&
+                                next !== name &&
+                                !sections.includes(next)
+                              )
+                                void saveSections(
+                                  sections.map((s) => (s === name ? next : s)),
+                                  name,
+                                  next,
+                                );
+                            }}
+                          >
+                            <input
+                              aria-label={t("renameSection")}
+                              value={sectionName}
+                              onChange={(e) => setSectionName(e.target.value)}
+                              autoFocus
+                            />
+                            <button
+                              disabled={
+                                busy ||
+                                !sectionName.trim() ||
+                                sections.includes(sectionName.trim())
+                              }
+                            >
+                              {t("save")}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setSectionEdit(null)}
+                            >
+                              {t("cancel")}
+                            </button>
+                          </form>
+                        ) : (
+                          <>
+                            <strong>{name}</strong>
+                            <button
+                              disabled={busy}
+                              onClick={() => {
+                                setSectionEdit(name);
+                                setSectionName(name);
+                              }}
+                            >
+                              {t("renameSection")}
+                            </button>
+                            {[-1, 1].map((offset) => (
+                              <button
+                                key={offset}
+                                type="button"
+                                disabled={busy || !sections[index + offset]}
+                                aria-label={t(
+                                  offset < 0
+                                    ? "moveSectionUp"
+                                    : "moveSectionDown",
+                                )}
+                                onClick={() => {
+                                  const next = [...sections];
+                                  [next[index], next[index + offset]] = [
+                                    next[index + offset],
+                                    next[index],
+                                  ];
+                                  void saveSections(next);
+                                }}
+                              >
+                                {offset < 0 ? "↑" : "↓"}
+                              </button>
+                            ))}
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() =>
+                                saveSections(
+                                  sections.filter((s) => s !== name),
+                                  name,
+                                  "",
+                                )
+                              }
+                            >
+                              {t("removeSection")}
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    ))}
+                    <form
+                      className="sectionForm"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const name = sectionInput.trim();
+                        if (name && !sections.includes(name))
+                          void saveSections([...sections, name]);
+                      }}
+                    >
+                      <input
+                        aria-label={t("newSection")}
+                        placeholder={t("newSection")}
+                        value={sectionInput}
+                        onChange={(e) => setSectionInput(e.target.value)}
+                      />
+                      <button
+                        disabled={
+                          busy ||
+                          !sectionInput.trim() ||
+                          sections.includes(sectionInput.trim())
+                        }
+                      >
+                        ＋
+                      </button>
+                    </form>
+                  </details>
+                )}
+                {layout === "table" ? (
+                  <div className="tableWrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          {[
+                            "task",
+                            "section",
+                            "priority",
+                            "planDate",
+                            "due",
+                            "status",
+                          ].map((k) => (
+                            <th key={k}>{t(k)}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filtered.map((r) => (
+                          <tr
+                            key={r.id}
+                            className={
+                              r.data.status === "done" ? "completedTask" : ""
+                            }
+                          >
+                            <td>
+                              <div className="tableTask">
+                                <TaskCheck
+                                  task={r}
+                                  lang={lang}
+                                  busy={busy}
+                                  complete={completeTask}
+                                />
+                                <button
+                                  className="taskTitleButton"
+                                  onClick={() => editor(r)}
+                                >
+                                  {r.data.title}
+                                </button>
+                              </div>
+                            </td>
+                            <td>{r.data.section}</td>
+                            <td>{rankOf(r.data).toUpperCase()}</td>
+                            <td>
+                              {r.data.planDate ||
+                                blocks
+                                  .find((b) => b.data.task === r.id)
+                                  ?.data.start?.slice(0, 10)}
+                            </td>
+                            <td>{r.data.due && dateLabel(r.data.due)}</td>
+                            <td>{t(r.data.status || "todo")}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : layout === "calendar" ? (
+                  planner(filtered)
+                ) : (
+                  <div
+                    className={
+                      layout === "board" ? "board kanban" : "taskGroups"
+                    }
+                  >
+                    {(filtered.length || project || layout === "board"
+                      ? groups
+                      : []
+                    ).map((g) => {
+                      const list = filtered.filter((r) => groupOf(r) === g);
+                      function tree(r: Row, level = 0): React.ReactNode {
+                        const children = list.filter(
+                          (c) => c.data.parent === r.id,
+                        );
+                        return (
+                          <div
+                            key={r.id}
+                            style={{ marginInlineStart: level ? 16 : 0 }}
+                          >
+                            {taskLine(r)}
+                            {children.length > 0 && (
+                              <button
+                                className="disclose"
+                                onClick={() =>
+                                  setFolded(
+                                    folded.includes(r.id)
+                                      ? folded.filter((id) => id !== r.id)
+                                      : [...folded, r.id],
+                                  )
+                                }
+                              >
+                                {folded.includes(r.id) ? "▸" : "▾"}{" "}
+                                {children.length} {t("subtasks")}
+                              </button>
+                            )}
+                            {!folded.includes(r.id) &&
+                              children.map((c) => tree(c, level + 1))}
+                          </div>
+                        );
+                      }
+                      return (
+                        <article
+                          key={g}
+                          className={target === g ? "dropTarget" : undefined}
+                          onDragOver={(e) => {
+                            const task = byId(dragged);
+                            if (
+                              !busy &&
+                              task &&
+                              grouping !== "date" &&
+                              groupOf(task) !== g
+                            ) {
+                              e.preventDefault();
+                              e.dataTransfer.dropEffect = "move";
+                              setTarget(g);
+                            } else setTarget(null);
+                          }}
+                          onDragLeave={(e) => {
+                            if (
+                              !(e.relatedTarget instanceof Node) ||
+                              !e.currentTarget.contains(e.relatedTarget)
+                            )
+                              setTarget((current) =>
+                                current === g ? null : current,
+                              );
+                          }}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            const r = byId(
+                              e.dataTransfer.getData("text/dayflow"),
+                            );
+                            setDragged("");
+                            setTarget(null);
+                            if (
+                              r?.data.kind === "task" &&
+                              grouping !== "date" &&
+                              groupOf(r) !== g
+                            )
+                              void run(async () => {
+                                await save({
+                                  ...r,
+                                  data: { ...r.data, ...groupData(g) },
+                                });
+                              }).then((saved) => {
+                                if (saved) setLanded(r.id);
+                              });
+                          }}
+                        >
+                          <h2>
+                            {grouping === "date"
+                              ? g === "overdue"
+                                ? t("overdue")
+                                : g === today
+                                  ? t("today")
+                                  : dateLabel(g)
+                              : grouping === "status"
+                                ? t(g)
+                                : g || t("noSection")}{" "}
+                            <small>{list.length}</small>
+                          </h2>
+                          {grouping === "date" &&
+                            g === "overdue" &&
+                            list.some((r) => r.data.status !== "done") && (
+                              <button
+                                className="groupAction"
+                                disabled={busy}
+                                onClick={() => rescheduleToToday(list)}
+                              >
+                                {t("rescheduleToday")}
+                              </button>
+                            )}
+                          {list
+                            .filter(
+                              (r) => !list.some((c) => c.id === r.data.parent),
+                            )
+                            .map((r) => tree(r))}
+                          {target === g && (
+                            <div className="dropHint" aria-hidden="true">
+                              {t("dropHere")}
+                            </div>
+                          )}
+                          {!project?.data.archived && g !== "overdue" && (
+                            <button
+                              className="addInline"
+                              onClick={() =>
+                                edit(
+                                  fresh("task", {
+                                    project:
+                                      project?.id || filters.project || "",
+                                    status: "todo",
+                                    duration: "60",
+                                    priority: "low",
+                                    rank: "p4",
+                                    planDate: page === "today" ? today : "",
+                                    ...groupData(g),
+                                  }),
+                                )
+                              }
+                            >
+                              ＋ {t("task")}
+                            </button>
+                          )}
+                        </article>
+                      );
+                    })}
+                    {project &&
+                      layout === "board" &&
+                      grouping === "section" &&
+                      !project.data.archived && (
+                        <article className="addSectionColumn">
+                          <form
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              const name = columnDraft.trim();
+                              if (name && !sections.includes(name))
+                                void saveSections([...sections, name])?.then(
+                                  () => setColumnDraft(""),
+                                );
+                            }}
+                          >
+                            <input
+                              aria-label={t("sectionName")}
+                              placeholder={"＋ " + t("newSection")}
+                              value={columnDraft}
+                              onChange={(e) => setColumnDraft(e.target.value)}
+                            />
+                          </form>
+                        </article>
+                      )}
+                  </div>
+                )}
+              </>
+            )}
+            {page === "history" && (
+              <article>
+                {snap.history
+                  .filter((h) => !h.reverses)
+                  .map((h) => (
+                    <div className="taskline" key={h.id}>
+                      <div className="item">
+                        <strong>
+                          {h.items.map((item, i) => (
+                            <span key={i} style={{ display: "block" }}>
+                              {t(item.action)} ·{" "}
+                              {t(
+                                item.kind === "project"
+                                  ? "projects"
+                                  : item.kind === "view"
+                                    ? "views"
+                                    : item.kind,
+                              )}{" "}
+                              {item.title}{" "}
+                              {item.action === "edited" &&
+                                item.fields.map((f) => t(f)).join("、")}
+                            </span>
+                          ))}
+                        </strong>
+                        <small>
+                          {dateLabel(h.at)} {time(h.at)}{" "}
+                          {h.reverses
+                            ? " · " + t("reversal") + " #" + h.reverses
+                            : ""}
+                        </small>
+                      </div>
+                      <button
+                        disabled={busy || h.undone}
+                        onClick={() => run(() => undo(h.id), false, "undone")}
+                      >
+                        {t(h.undone ? "undone" : "undo")}
+                      </button>
+                    </div>
+                  ))}
+                {!snap.history.length && t("empty")}
+              </article>
+            )}
+          </>
+        )}
+      </main>
+      {narrow &&
+        ready &&
+        !["history", "projects"].includes(page) &&
+        !project?.data.archived && (
+          <button className="fab" aria-label={t("quickAdd")} onClick={addTask}>
+            ＋
+          </button>
+        )}
+      {draft?.data.kind === "task" && (
+        <TaskComposer
+          key={draft.id}
+          row={draft}
+          rows={rows}
+          zone={zone}
+          lang={lang}
+          busy={busy}
+          error={error}
+          close={() => {
+            edit(null);
+            err("");
+          }}
+          commit={(ops) =>
+            run(
+              () => batch(ops),
+              true,
+              () =>
+                ops[0]?.archive
+                  ? { key: "archivedNotice" }
+                  : ops[0]?.row.revision === 0
+                    ? {
+                        key: "addedTo",
+                        text:
+                          byId(ops[0].row.data.project)?.data.title ||
+                          t("inbox"),
+                        open: ops[0].row.id,
+                      }
+                    : { key: "updated" },
+            )
+          }
+          report={report}
+        />
+      )}
+      {draft && draft.data.kind !== "task" && (
+        <Editor
+          key={draft.id + draft.data.kind}
+          row={draft}
+          rows={
+            draft.data.kind === "block" && project
+              ? rows.filter(
+                  (r) =>
+                    r.data.kind !== "task" || r.data.project === project.id,
+                )
+              : rows
+          }
+          lang={lang}
+          zone={zone}
+          busy={busy}
+          error={error}
+          close={() => {
+            edit(null);
+            err("");
+          }}
+          submit={async (r, archive, block) => {
+            await run(
+              async () => {
+                const id = await save(r, archive, block);
+                if (!archive && r.id === page && r.data.kind === "view")
+                  filter(
+                    Object.fromEntries(
+                      ["project", "priority", "status", "tags"].map((k) => [
+                        k,
+                        r.data[k as keyof Data] || "",
+                      ]),
+                    ),
+                  );
+                if (archive && page === r.id) nav("tasks");
+                return id;
+              },
+              true,
+              archive ? "archivedNotice" : "updated",
+            );
+          }}
+          report={report}
+        />
+      )}
+    </div>
+  );
+}
+type EditorProps = {
+  row: Row;
+  rows: Row[];
+  lang: string;
+  zone: string;
+  busy: boolean;
+  error: string;
+  close: () => void;
+  submit: (r: Row, archive?: boolean, block?: Row) => Promise<void>;
+  report: (e: unknown) => void;
+};
+function Editor({
+  row,
+  rows,
+  lang,
+  zone,
+  busy,
+  error,
+  close,
+  submit,
+  report,
+}: EditorProps) {
+  const [planned, setPlanned] = useState("");
+  const [d, set] = useState({ ...row.data }),
+    [dueDate, setDate] = useState(d.due?.slice(0, 10) || ""),
+    [dueTime, setTime] = useState(d.due?.slice(11, 16) || "");
+  const t = translator(lang),
+    is = (k: string) => d.kind === k;
+  function change(k: keyof Data, v: string) {
+    set((prev) => ({
+      ...prev,
+      [k]: v,
+      ...(k === "project" ? { parent: "" } : {}),
+      ...(k === "task" && prev.kind === "block" && !row.revision && prev.start
+        ? {
+            end: suggestedEnd(
+              prev.start,
+              rows.find((r) => r.id === v)?.data.duration,
+              zone,
+            ),
+          }
+        : {}),
+    }));
+  }
+  function field(k: keyof Data, type = "text", required = false) {
+    return (
+      <label>
+        {t(k)}
+        <input
+          required={required}
+          autoFocus={k === "title"}
+          type={type}
+          value={d[k] || ""}
+          onChange={(e) => change(k, e.target.value)}
+        />
+      </label>
+    );
+  }
+  function select(k: keyof Data, options: string[][], required = false) {
+    return (
+      <label>
+        {t(k)}
+        <select
+          required={required}
+          value={d[k] || ""}
+          onChange={(e) => change(k, e.target.value)}
+        >
+          {!required && <option value="">{t("none")}</option>}
+          {options.map(([id, l]) => (
+            <option key={id} value={id}>
+              {l}
+            </option>
+          ))}
+        </select>
+      </label>
+    );
+  }
+  function descendants(id: string) {
+    const seen = new Set<string>();
+    let current = rows.find((r) => r.id === id);
+    while (current) {
+      if (current.id === row.id || seen.has(current.id)) return true;
+      seen.add(current.id);
+      current = rows.find((r) => r.id === current?.data.parent);
+    }
+    return false;
+  }
+  const opts = (kind: string) =>
+    rows.filter((r) => r.data.kind === kind).map((r) => [r.id, r.data.title]);
+  function accept(e: FormEvent) {
+    e.preventDefault();
+    try {
+      const data = { ...d, title: d.title.trim() };
+      if (!is("pref") && !is("block") && !data.title) throw Error("title");
+      if (is("task"))
+        data.due = instant(
+          dueDate + (dueDate && dueTime ? "T" + dueTime : ""),
+          zone,
+        );
+      if (is("block")) {
+        data.start = instant(d.start!, zone);
+        data.end = instant(d.end!, zone);
+        if (data.end <= data.start) throw Error("invalidTime");
+      }
+      if (is("pref")) {
+        new Intl.DateTimeFormat(lang, { timeZone: d.zone });
+        data.lang = lang;
+      }
+      const start = planned ? instant(planned, zone) : "";
+      const block = start
+        ? fresh("block", {
+            task: row.id,
+            start,
+            end: new Date(
+              Date.parse(start) + Number(data.duration) * 60000,
+            ).toISOString(),
+          })
+        : undefined;
+      void submit(
+        {
+          ...row,
+          revision: is("pref")
+            ? rows.find((r) => r.id === prefId)?.revision || 0
+            : row.revision,
+          data,
+        },
+        false,
+        block,
+      );
+    } catch (e) {
+      report(e);
+    }
+  }
+  return (
+    <div className="shade">
+      <section role="dialog" aria-modal="true" aria-label={t(d.kind)}>
+        <div className="dialoghead">
+          <h2>{t(d.kind)}</h2>
+        </div>
+        <form onSubmit={accept}>
+          {!is("pref") && !is("block") && field("title", "text", true)}
+          {is("project") && (
+            <>
+              {field("goal")}
+              <label>
+                {t("projectColor")}
+                <div className="projectColorControl">
+                  <span
+                    className="projectColorSwatch"
+                    aria-hidden="true"
+                    style={{
+                      backgroundColor: projectColor({ ...row, data: d }),
+                    }}
+                  />
+                  <select
+                    value={d.color || ""}
+                    onChange={(e) => change("color", e.target.value)}
+                  >
+                    <option value="">{t("autoColor")}</option>
+                    {Object.entries(projectPalette).map(([name, value]) => (
+                      <option key={value} value={value}>
+                        {t(name)}
+                      </option>
+                    ))}
+                    {d.color &&
+                      !Object.values(projectPalette).includes(d.color) && (
+                        <option value={d.color}>{d.color}</option>
+                      )}
+                  </select>
+                </div>
+              </label>
+            </>
+          )}
+          {(is("task") || is("project")) &&
+            select(
+              "status",
+              states.map((s) => [s, t(s)]),
+              true,
+            )}
+          {is("task") && (
+            <>
+              {select("project", opts("project"))}
+              {select(
+                "parent",
+                rows
+                  .filter(
+                    (r) =>
+                      r.data.kind === "task" &&
+                      (r.data.project || "") === (d.project || "") &&
+                      !descendants(r.id),
+                  )
+                  .map((r) => [r.id, r.data.title]),
+              )}
+              {select(
+                "priority",
+                priorities.map((s) => [s, t(s)]),
+                true,
+              )}
+              <div className="twocol">
+                <label>
+                  {t("due")}
+                  <input
+                    type="date"
+                    value={dueDate}
+                    onChange={(e) => setDate(e.target.value)}
+                  />
+                </label>
+                <label>
+                  {t("time")}
+                  <input
+                    type="time"
+                    disabled={!dueDate}
+                    value={dueTime}
+                    onChange={(e) => setTime(e.target.value)}
+                  />
+                </label>
+              </div>
+              <label>
+                {t("duration")}
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  required={!!planned}
+                  value={d.duration || ""}
+                  onChange={(e) => change("duration", e.target.value)}
+                />
+              </label>
+              <label>
+                {t("plannedStart")}
+                <input
+                  type="datetime-local"
+                  value={planned}
+                  onChange={(e) => setPlanned(e.target.value)}
+                />
+              </label>
+              {field("place")}
+              {field("tags")}
+            </>
+          )}
+          {is("block") && (
+            <>
+              {select("task", opts("task"), true)}
+              {field("start", "datetime-local", true)}
+              {field("end", "datetime-local", true)}
+              <small>{zone}</small>
+            </>
+          )}
+          {is("view") && (
+            <>
+              {select("project", opts("project"))}
+              {select(
+                "status",
+                states.map((s) => [s, t(s)]),
+              )}
+              {select(
+                "priority",
+                priorities.map((s) => [s, t(s)]),
+              )}
+              {field("tags")}
+            </>
+          )}
+          {is("pref") && field("zone", "text", true)}
+          {error && <p role="alert">{t(error)}</p>}
+          <div className="actions">
+            {row.revision > 0 && !is("pref") && !is("project") && (
+              <button
+                className="danger"
+                type="button"
+                disabled={busy}
+                onClick={() => submit(row, true)}
+              >
+                {t("archive")}
+              </button>
+            )}
+            <button type="button" disabled={busy} onClick={close}>
+              {t("cancel")}
+            </button>
+            <button disabled={busy} className="primary">
+              {t("save")}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);

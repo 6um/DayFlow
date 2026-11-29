@@ -1,0 +1,35 @@
+{
+  "name": "dayflow",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "dayflow": "bin/dayflow.mjs",
+    "dayflow-mcp": "bin/dayflow-mcp.mjs"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "test": "node --test tests/*.test.mjs",
+    "dayflow": "node bin/dayflow.mjs",
+    "test:e2e": "node tests/acceptance.mjs",
+    "mcp": "node bin/dayflow-mcp.mjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.3.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@supabase/supabase-js": "^2.50.0",
+    "i18next": "^25.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "prettier": "^3.10.1",
+    "typescript": "^5.8.0",
+    "vite": "^7.0.0"
+  }
+}

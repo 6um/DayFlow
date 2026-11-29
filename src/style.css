@@ -1,0 +1,1847 @@
+:root {
+  font-family:
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    "PingFang SC",
+    sans-serif;
+  color: #193e36;
+  background: #f5f5ef;
+  font-size: 15px;
+}
+* {
+  box-sizing: border-box;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  border: 1px solid #d5dfd5;
+  background: #fff;
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+button:hover {
+  background: #e8eee6;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+input,
+select {
+  min-width: 0;
+  border: 1px solid #cdd8ce;
+  background: white;
+  padding: 9px;
+  border-radius: 7px;
+}
+.shell {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  min-height: 100vh;
+}
+aside {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  background: #163e36;
+  color: #edf4e8;
+  padding: 32px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: auto;
+}
+.brand {
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  margin-bottom: 32px;
+}
+.brand b {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 10px;
+  width: 36px;
+  height: 36px;
+  background: #dfedac;
+  color: #204737;
+}
+aside small {
+  color: #b8c9ba;
+  margin: 12px 8px 0;
+}
+nav {
+  display: grid;
+  gap: 4px;
+}
+aside button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+aside button:hover,
+aside button.sel {
+  background: #31594d;
+}
+i {
+  font-style: normal;
+  padding-right: 10px;
+}
+footer {
+  margin-top: auto;
+  font-size: 12px;
+}
+.dot {
+  display: inline-block;
+  background: #c7e38d;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+main {
+  padding: 20px clamp(16px, 4vw, 65px) 60px;
+  min-width: 0;
+}
+header,
+.heading,
+.tools,
+.taskline,
+.actions,
+.dialoghead,
+.capture {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header,
+.heading,
+.dialoghead {
+  justify-content: space-between;
+}
+header {
+  border-bottom: 1px solid #d5ddd1;
+  padding-bottom: 16px;
+  color: #526a60;
+  font-size: 13px;
+}
+.heading {
+  margin: 40px 0 24px;
+}
+h1,
+h2,
+p {
+  margin: 0 0 10px;
+}
+h1 {
+  font-size: clamp(34px, 4vw, 56px);
+  letter-spacing: -0.055em;
+}
+.heading h1 {
+  margin: 6px 0 0;
+}
+h2 {
+  font-size: 19px;
+}
+small {
+  font-size: 12px;
+  color: #607568;
+}
+.primary {
+  background: #235747;
+  color: white;
+  border-color: #235747;
+}
+.primary:hover {
+  background: #153e32;
+}
+.capture,
+article,
+.projectCard {
+  background: #fff;
+  border: 1px solid #dbe1d7;
+  border-radius: 14px;
+  padding: 20px;
+}
+.capture {
+  padding: 9px;
+  margin: 16px 0;
+}
+.capture input {
+  flex: 1;
+  border: 0;
+}
+.stats,
+.columns,
+.board,
+.grid,
+.week,
+.twocol {
+  display: grid;
+  gap: 14px;
+}
+.stats,
+.board,
+.grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.stats {
+  margin: 20px 0;
+}
+.stats article:first-child {
+  background: #e7efc9;
+}
+.stats b {
+  display: block;
+  font-size: 38px;
+  margin-top: 12px;
+}
+.columns,
+.twocol {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.projectCard {
+  text-align: left;
+}
+.projectCard h2 {
+  margin-top: 12px;
+}
+.tools {
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.tools input {
+  max-width: 160px;
+}
+.taskline {
+  padding: 10px 0;
+  border-bottom: 1px solid #ebeee8;
+}
+.taskline:last-child {
+  border: 0;
+}
+.item {
+  border: 0;
+  text-align: left;
+  flex: 1;
+  padding: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.item small,
+.slot small,
+strong {
+  display: block;
+}
+.pill {
+  background: #ecf0e8;
+  padding: 4px 7px;
+  border-radius: 7px;
+  font-size: 11px;
+}
+.high {
+  background: #f6dfc8;
+}
+.check {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border-radius: 50%;
+  flex: none;
+}
+.checked {
+  background: #d4e9b7;
+}
+.slot {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  text-align: left;
+  background: #e3eddf;
+  border-left: 3px solid #64855c;
+}
+.week {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+.week article {
+  padding: 10px;
+  min-height: 150px;
+}
+.week h2 {
+  margin: 7px 0 14px;
+}
+.week button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.week .muted {
+  display: block;
+  margin-bottom: 12px;
+}
+.right {
+  float: right;
+}
+progress {
+  display: block;
+  width: 100%;
+  accent-color: #558264;
+  margin: 10px 0;
+}
+.shade {
+  position: fixed;
+  inset: 0;
+  background: #10281f66;
+  display: grid;
+  place-items: center;
+  z-index: 3;
+  padding: 14px;
+}
+.shade section,
+.login {
+  width: min(100%, 460px);
+  background: #fff;
+  padding: 22px;
+  border-radius: 16px;
+  max-height: 94dvh;
+  overflow: auto;
+}
+.dialoghead {
+  margin-bottom: 12px;
+}
+label {
+  display: grid;
+  gap: 5px;
+  margin: 9px 0;
+  font-size: 13px;
+}
+label input,
+label select {
+  width: 100%;
+}
+.actions {
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+.danger {
+  color: #943c36;
+  margin-right: auto;
+}
+.login {
+  margin: 10vh auto;
+}
+.login h1 {
+  display: inline-block;
+  margin-right: 16px;
+}
+[role="alert"] {
+  background: #f5e0cf;
+  padding: 10px;
+}
+.saved {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 800px) {
+  .shell {
+    display: block;
+  }
+  aside {
+    position: static;
+    height: auto;
+    padding: 12px 15px;
+    gap: 6px;
+  }
+  .brand {
+    font-size: 22px;
+    margin: 0;
+  }
+  .brand b {
+    width: 28px;
+    height: 28px;
+  }
+  aside small,
+  footer {
+    display: none;
+  }
+  nav {
+    display: flex;
+    overflow: auto;
+  }
+  nav button {
+    white-space: nowrap;
+    padding: 7px;
+  }
+  .saved {
+    display: inline-block;
+    padding: 3px;
+  }
+  .heading {
+    margin: 22px 0;
+  }
+  main {
+    padding: 14px;
+  }
+  .week,
+  .columns,
+  .board,
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .week article {
+    min-height: 0;
+  }
+  .stats {
+    gap: 7px;
+  }
+  .stats article {
+    padding: 12px;
+  }
+  .stats b {
+    font-size: 28px;
+  }
+  header {
+    flex-wrap: wrap;
+  }
+  .taskline {
+    gap: 6px;
+  }
+  .tools input {
+    max-width: 130px;
+  }
+}
+/* Task workspace */
+:root {
+  background: #fff;
+  color: #292c2c;
+}
+aside {
+  background: #f8f7f4;
+  color: #383d37;
+  border-right: 1px solid #e8e7e3;
+  padding: 22px 14px;
+  gap: 9px;
+}
+aside small {
+  color: #697067;
+}
+aside button:hover,
+aside button.sel {
+  background: #e8eee5;
+  color: #275542;
+}
+.brand {
+  margin-bottom: 16px;
+}
+.brand b {
+  background: #2b5947;
+  color: white;
+}
+.sideProjects summary {
+  font-weight: 650;
+  cursor: pointer;
+  padding: 10px 6px;
+}
+.sideProjects button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  gap: 8px;
+}
+.sideProjects small {
+  margin: 0;
+}
+main {
+  padding-inline: clamp(14px, 3vw, 46px);
+}
+.heading {
+  margin: 24px 0 18px;
+}
+.heading h1 {
+  font-size: clamp(30px, 3vw, 43px);
+}
+.taskGroups article {
+  border: 0;
+  padding: 16px 0;
+  border-radius: 0;
+}
+.taskGroups h2,
+.kanban h2 {
+  font-size: 16px;
+}
+.taskGroups h2 small,
+.kanban h2 small {
+  margin-inline-start: 6px;
+}
+.taskline {
+  min-width: 0;
+}
+.item {
+  color: #303730;
+}
+.scheduleText,
+.parsed {
+  color: #337457;
+}
+.item strong {
+  font-weight: 560;
+}
+.item small {
+  margin-top: 3px;
+}
+.addInline,
+.disclose,
+.sectionForm button {
+  border: 0;
+  background: transparent;
+  color: #537b60;
+}
+.addInline {
+  display: block;
+  margin-top: 8px;
+}
+.disclose {
+  font-size: 12px;
+  padding: 2px 25px;
+}
+.sectionForm {
+  display: flex;
+  gap: 4px;
+  max-width: 265px;
+  margin-bottom: 8px;
+}
+.sectionForm input {
+  width: 100%;
+}
+.kanban {
+  display: flex;
+  overflow: auto;
+  align-items: flex-start;
+}
+.kanban article {
+  flex: 0 0 min(295px, 85vw);
+  background: #f6f7f4;
+}
+.kanban .taskline {
+  background: white;
+  border: 1px solid #e5e8df;
+  padding: 10px;
+  border-radius: 8px;
+  margin: 8px 0;
+}
+.tableWrap {
+  overflow: auto;
+}
+.tableWrap table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+}
+.tableWrap td,
+.tableWrap th {
+  padding: 10px;
+  border-bottom: 1px solid #eceee8;
+  white-space: nowrap;
+}
+.tableWrap td button {
+  border: 0;
+  padding: 0;
+}
+.inline {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.inline input {
+  width: auto;
+}
+.shade .composer {
+  width: min(600px, 100%);
+}
+.composer .taskTitle {
+  width: 100%;
+  font-size: 21px;
+  font-weight: 600;
+  border: 0;
+  padding: 8px 0;
+}
+.composer textarea {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid #e2e4dc;
+  font: inherit;
+  min-height: 42px;
+  padding: 8px 0;
+  resize: vertical;
+}
+.composer summary {
+  cursor: pointer;
+  padding: 9px 0;
+  color: #516d58;
+}
+.formgrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 12px;
+}
+.composer label {
+  font-size: 12px;
+}
+.slotEditor {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.slotEditor label {
+  min-width: 0;
+}
+.parsed {
+  font-size: 13px;
+}
+.mobileNav {
+  display: none;
+}
+.plannerDays {
+  display: grid;
+  gap: 1px;
+  background: #e5e8e1;
+  border: 1px solid #e5e8e1;
+  border-radius: 10px;
+  overflow: auto;
+  margin-bottom: 14px;
+  max-height: 70vh;
+}
+.plannerDays.week,
+.plannerDays.month {
+  grid-template-columns: repeat(7, minmax(95px, 1fr));
+}
+.plannerDays.three {
+  grid-template-columns: repeat(3, minmax(110px, 1fr));
+}
+.plannerDays article {
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 4px;
+  background: white;
+}
+.plannerDays.month article {
+  min-height: 94px;
+}
+.plannerDays.agenda article {
+  padding: 9px 12px;
+}
+.plannerDays .dayhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 2;
+  font-size: 12px;
+  min-height: 32px;
+}
+.dayhead button,
+.hourAdd {
+  border: 0;
+  padding: 2px;
+  background: transparent;
+}
+.currentDay .dayhead {
+  color: #26704d;
+}
+.hour {
+  min-height: 36px;
+  border-top: 1px solid #edf0ea;
+}
+.hourAdd {
+  font-size: 10px;
+  color: #7e877e;
+  text-align: left;
+  width: 100%;
+}
+.plannerDays .slot {
+  font-size: 12px;
+  padding: 5px;
+  margin: 3px 0;
+}
+.deadlineChip {
+  background: #fff2df;
+  border-color: #cf9253;
+}
+.plannerDays .slot small {
+  font-size: 10px;
+}
+@media (max-width: 800px) {
+  .mobileNav {
+    display: inline;
+    float: right;
+  }
+  .sideProjects {
+    display: none;
+  }
+  aside.expanded .sideProjects {
+    display: block;
+  }
+  aside {
+    padding: 10px;
+  }
+  .brand {
+    margin: 0;
+  }
+  .plannerDays.week,
+  .plannerDays.month {
+    grid-template-columns: repeat(7, minmax(68px, 1fr));
+  }
+  .slotEditor {
+    flex-wrap: wrap;
+  }
+  .tools {
+    gap: 6px;
+  }
+  .composer .dialoghead {
+    margin: 0;
+  }
+  .shade .composer {
+    padding: 14px;
+  }
+  .formgrid label {
+    margin: 5px 0;
+  }
+  .taskGroups article {
+    padding: 8px 0;
+  }
+}
+.timeGrid {
+  position: relative;
+}
+.timeCell {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  border: 0;
+  border-top: 1px solid #e5eae1;
+  color: #7c877e;
+  background: white;
+  border-radius: 0;
+  font-size: 10px;
+  display: flex;
+  padding: 2px;
+}
+.timedEvent {
+  position: absolute;
+  padding: 0 1px;
+  min-width: 0;
+}
+.plannerDays .timedEvent .slot {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+.timedEvent .resize {
+  position: absolute;
+  bottom: 0;
+  left: 20%;
+  width: 60%;
+  height: 9px;
+  padding: 0;
+  border: 0;
+  cursor: ns-resize;
+  touch-action: none;
+  line-height: 8px;
+  font-size: 10px;
+  color: #387250;
+  background: transparent;
+}
+.allDayBand {
+  height: 80px;
+  overflow: auto;
+}
+.plannerDays.week,
+.plannerDays.three {
+  display: grid;
+  max-height: 70vh;
+}
+.plannerDays.week article,
+.plannerDays.three article {
+  padding: 0 3px;
+}
+.plannerDays .dayhead {
+  z-index: 3;
+}
+.timeCell:hover {
+  background: #f1f5ed;
+}
+.forecast {
+  border: 1px dashed #91ab96;
+  background: #f4f8f3;
+}
+.reminders {
+  background: #faf2d9;
+  border-radius: 8px;
+  padding: 12px;
+  margin-top: 12px;
+}
+.reminders div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.reminders button {
+  border: 0;
+  background: transparent;
+}
+.plannerDays.singleDay {
+  grid-template-columns: minmax(0, 1fr);
+}
+.projectLayouts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 16px;
+}
+.projectLayouts [aria-pressed="true"] {
+  background: #dceee3;
+  border-color: #81ab91;
+  color: #224f37;
+  font-weight: 650;
+}
+.sectionManager {
+  padding: 9px 0;
+  margin-bottom: 12px;
+}
+.sectionManager summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.sectionManagerRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 5px 0;
+}
+.sectionManagerRow strong {
+  min-width: 110px;
+}
+.sectionManager .sectionForm {
+  max-width: 420px;
+}
+.kanban article,
+.taskGroups article {
+  position: relative;
+  transition:
+    background-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+.kanban article.dropTarget,
+.taskGroups article.dropTarget {
+  background: #e6f4eb;
+  box-shadow: inset 0 0 0 2px #448562;
+}
+.dropHint {
+  padding: 8px;
+  margin-top: 8px;
+  border: 2px dashed #448562;
+  border-radius: 6px;
+  color: #295c43;
+  font-size: 13px;
+  pointer-events: none;
+}
+.taskline.dragSource {
+  opacity: 0.42;
+}
+.taskline.dragLanded {
+  animation: dayflow-land 0.48s ease-out;
+}
+@keyframes dayflow-land {
+  0% {
+    background: #b8e3cb;
+    transform: translateY(-8px) scale(0.97);
+  }
+  55% {
+    background: #e0f2e7;
+    transform: translateY(2px);
+  }
+  100% {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .taskline.dragLanded {
+    animation: none;
+  }
+  .kanban article,
+  .taskGroups article {
+    transition: none;
+  }
+}
+.planner .slot[style*="--calendar-project-color"] {
+  background-color: color-mix(
+    in srgb,
+    var(--calendar-project-color) 15%,
+    white
+  );
+  border-color: var(--calendar-project-color);
+}
+.projectColorControl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.projectColorSwatch {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+/* Daily workflow: quiet navigation, progressive controls, explicit feedback. */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #337457;
+  outline-offset: 3px;
+}
+[hidden] {
+  display: none !important;
+}
+nav button,
+.sideAdd,
+.sideSearch {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+}
+nav .navCount {
+  margin-left: auto;
+  font-size: 12px;
+  color: #6a776b;
+}
+aside .sideAdd {
+  color: #286348;
+  font-weight: 650;
+}
+kbd {
+  margin-left: auto;
+  border: 1px solid #dce1d7;
+  border-radius: 4px;
+  padding: 0 4px;
+  font: 11px inherit;
+  color: #697067;
+}
+.toolbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 24px 0 10px;
+}
+.toolbar input {
+  flex: 1;
+  max-width: 320px;
+  min-width: 150px;
+  background: #fafbf8;
+}
+.toolbar button {
+  background: #fafbf8;
+}
+.resultCount {
+  color: #697469;
+  font-size: 12px;
+  margin-left: auto;
+}
+.optionsPanel {
+  padding: 14px;
+  background: #f7f8f5;
+  border: 1px solid #e3e8de;
+  border-radius: 10px;
+  align-items: center;
+}
+.filterSummary {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: #627360;
+  font-size: 13px;
+}
+.filterSummary button {
+  border: 0;
+  color: #286348;
+  padding: 5px;
+}
+.viewIntro {
+  color: #64715f;
+  font-size: 13px;
+  margin: 16px 0 8px;
+}
+.capture {
+  border-color: #d6dfd1;
+  box-shadow: 0 2px 8px #243e2610;
+  gap: 8px;
+}
+.captureBody {
+  flex: 1;
+  min-width: 0;
+}
+.captureBody input {
+  width: 100%;
+  padding: 9px 7px;
+  background: transparent;
+}
+.capturePreview {
+  display: block;
+  padding: 2px 7px 6px;
+  overflow-wrap: anywhere;
+  color: #337457;
+}
+.capture select {
+  border: 0;
+  background: #f5f7f1;
+}
+.emptyState {
+  text-align: center;
+  padding: clamp(30px, 6vw, 80px) 16px;
+  max-width: 480px;
+  margin: auto;
+}
+.emptyState .emptyIcon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 20px;
+  border-radius: 22px;
+  background: #eef3e7;
+  color: #53754d;
+  font-size: 30px;
+}
+.emptyState h2 {
+  font-size: 21px;
+  font-weight: 600;
+}
+.emptyState p {
+  color: #6b7666;
+  line-height: 1.7;
+  font-size: 14px;
+  margin: 10px 0 20px;
+}
+.saveNotice {
+  position: fixed;
+  bottom: 24px;
+  left: max(230px, calc(50% - 150px));
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100vw - 32px);
+  padding: 10px 14px;
+  border: 1px solid #d4dfcc;
+  border-radius: 12px;
+  background: #f1f7ec;
+  box-shadow: 0 6px 28px #20352426;
+  font-size: 13px;
+}
+.saveNotice button {
+  background: transparent;
+  padding: 4px 7px;
+  border: 0;
+  color: #245c3b;
+}
+.check.p1 {
+  border-color: #c25346;
+  background: #fcf0ed;
+}
+.check.p2 {
+  border-color: #c38330;
+  background: #fcf5e9;
+}
+.check.p3 {
+  border-color: #59846b;
+}
+.completedTask .item strong {
+  text-decoration: line-through;
+  color: #7a8376;
+}
+.check.checked {
+  background: #38764e;
+  border-color: #38764e;
+  color: white;
+}
+.ideaList {
+  margin: 16px 0;
+  background: #fafbf7;
+}
+.ideaList h2 {
+  font-size: 14px;
+  color: #697661;
+}
+@media (min-width: 1100px) {
+  .shell {
+    grid-template-columns: 238px minmax(0, 1fr);
+  }
+  main {
+    padding-inline: clamp(30px, 5vw, 90px);
+  }
+  .heading h1 {
+    font-size: 34px;
+  }
+}
+@media (max-width: 800px) {
+  aside .sideAdd,
+  aside .sideSearch {
+    display: none;
+  }
+  aside.expanded .sideAdd,
+  aside.expanded .sideSearch {
+    display: flex;
+  }
+  nav .navCount {
+    display: none;
+  }
+  .toolbar {
+    margin-top: 18px;
+  }
+  .toolbar input {
+    min-width: 120px;
+    max-width: none;
+  }
+  .toolbar select {
+    max-width: 100px;
+  }
+  .toolbar button {
+    font-size: 12px;
+  }
+  .resultCount {
+    width: 100%;
+  }
+  .capture {
+    flex-wrap: wrap;
+  }
+  .captureBody {
+    flex-basis: 100%;
+  }
+  .capture button {
+    margin-left: auto;
+  }
+  .saveNotice {
+    left: 16px;
+    bottom: 16px;
+  }
+  .optionsPanel input,
+  .optionsPanel select {
+    flex: 1;
+    max-width: 100%;
+  }
+}
+@media (max-width: 800px) {
+  .optionsPanel {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .optionsPanel input,
+  .optionsPanel select {
+    width: 100%;
+    min-width: 0;
+  }
+  .optionsPanel .inline {
+    grid-column: 1 / -1;
+  }
+  .optionsPanel .inline input {
+    width: auto;
+  }
+}
+.composerExpand {
+  border: 0;
+  padding: 9px 0;
+  background: transparent;
+  color: #337457;
+  font-size: 13px;
+}
+@media (max-width: 800px) {
+  .optionsPanel .inline input {
+    flex: none;
+  }
+}
+/* The same task completion control in every layout. */
+.plannerDays .slot.calendarTaskCard,
+.slot.calendarTaskCard {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 7px;
+}
+.calendarTaskCard .check {
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  font-size: 12px;
+}
+.calendarTaskContent {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+}
+.calendarTaskContent:hover {
+  background: transparent;
+}
+.calendarTaskContent strong {
+  overflow-wrap: anywhere;
+}
+.calendarTaskContent small {
+  margin-top: 3px;
+}
+.completedTask .calendarTaskContent strong,
+.completedTask .taskTitleButton {
+  text-decoration: line-through;
+  color: #727b72;
+}
+.completedTask .calendarTaskContent small {
+  color: #727b72;
+}
+.calendarTaskCard.completedTask {
+  filter: saturate(0.45);
+}
+.tableTask {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tableWrap td .check {
+  border: 1px solid #829584;
+  padding: 0;
+}
+.tableWrap td .check.checked {
+  border-color: #38764e;
+}
+.plannerDays .timedEvent .calendarTaskCard {
+  padding: 3px;
+}
+.timedEvent .calendarTaskContent strong {
+  font-size: 12px;
+  line-height: 14px;
+}
+.timedEvent .calendarTaskContent small {
+  line-height: 11px;
+  margin-top: 1px;
+}
+.plannerDays .timedEvent.compact .calendarTaskCard {
+  padding: 0 2px;
+  align-items: center;
+}
+.timedEvent.compact .check {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  font-size: 10px;
+}
+.timedEvent.compact .calendarTaskContent {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+}
+.timedEvent.compact .calendarTaskContent strong {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font-size: 10px;
+}
+.timedEvent.compact .calendarTaskContent small {
+  flex: none;
+  margin: 0;
+  font-size: 9px;
+}
+/* Calendar cards and task form fields share the same rounded control language. */
+.slot.calendarTaskCard {
+  border-radius: 9px;
+  overflow: hidden;
+}
+.plannerDays {
+  overscroll-behavior-x: contain;
+}
+.composer input,
+.composer select,
+.composer textarea {
+  border: 1px solid #cdd8ce;
+  border-radius: 7px;
+  background: #fff;
+  padding: 9px 10px;
+  outline: none;
+  box-shadow: none;
+}
+.composer .taskTitle {
+  border: 1px solid #cdd8ce;
+  border-radius: 7px;
+  padding: 10px;
+}
+.composer textarea {
+  border: 1px solid #cdd8ce;
+  border-radius: 7px;
+  padding: 9px 10px;
+  margin-top: 10px;
+  min-height: 64px;
+}
+.composer input:focus,
+.composer select:focus,
+.composer textarea:focus {
+  border-color: #337457;
+  box-shadow: 0 0 0 2px #33745720;
+  outline: none;
+}
+.shade .composer {
+  scrollbar-width: thin;
+  scrollbar-color: #c8d1c6 transparent;
+}
+/* Task priorities and daily planning controls. */
+/* Priority lives on the completion ring itself (P1 red, P2 orange, P3 blue, P4 neutral). */
+.check {
+  border-width: 2px;
+}
+.check.p1 {
+  border-color: #d1453b;
+  background: #fdf0ef;
+  color: #d1453b;
+}
+.check.p2 {
+  border-color: #eb8909;
+  background: #fef6ec;
+  color: #eb8909;
+}
+.check.p3 {
+  border-color: #246fe0;
+  background: #eef4fd;
+  color: #246fe0;
+}
+.check.p4 {
+  border-color: #9aa59b;
+}
+.check.checked,
+.check.checked.p1,
+.check.checked.p2,
+.check.checked.p3 {
+  background: #38764e;
+  border-color: #38764e;
+  color: white;
+}
+.overdueText {
+  color: #c0392b;
+}
+.daySummary {
+  display: flex;
+  gap: 16px;
+  margin: 6px 0 0;
+  color: #5b6c5f;
+  font-size: 13px;
+}
+.taskGroups article,
+.kanban article {
+  position: relative;
+}
+.groupAction {
+  position: absolute;
+  top: 14px;
+  right: 0;
+  border: 0;
+  background: transparent;
+  color: #c0392b;
+  font-size: 13px;
+  padding: 4px 6px;
+}
+.kanban .groupAction {
+  top: 10px;
+  right: 8px;
+}
+.groupAction:hover {
+  background: #fbeceb;
+}
+/* Segmented layout switcher shared by every task view. */
+.projectLayouts {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #e9eee6;
+}
+.projectLayouts button {
+  border: 0;
+  background: transparent;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.projectLayouts [aria-pressed="true"] {
+  background: #fff;
+  box-shadow: 0 1px 3px #1d3b2c26;
+  border: 0;
+}
+/* Toasts sit bottom-left like Todoist, away from dialog buttons, and fade out on their own. */
+.saveNotice {
+  left: 16px;
+  bottom: 16px;
+  max-width: min(420px, calc(100vw - 32px));
+  background: #24352c;
+  border-color: #24352c;
+  color: #f2f6ef;
+  animation: dayflow-toast 0.2s ease-out;
+}
+.saveNotice button {
+  color: #f6b4a8;
+  font-weight: 600;
+}
+.saveNotice button:hover {
+  background: #ffffff1a;
+}
+@keyframes dayflow-toast {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+/* Parsed quick-add attributes as chips. */
+.capturePreview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid #d5dfd5;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 12px;
+  color: #355847;
+}
+.chip.p1 {
+  color: #d1453b;
+  border-color: #f0c4c0;
+}
+.chip.p2 {
+  color: #b96c06;
+  border-color: #f4d6ad;
+}
+.chip.p3 {
+  color: #246fe0;
+  border-color: #bcd3f5;
+}
+.chip.warn {
+  color: #9a5b1c;
+  border-color: #ecd2b2;
+}
+/* Task detail: content on the left, properties on the right. */
+.shade .composer {
+  width: min(940px, 100%);
+  padding: 0;
+  overflow: auto;
+}
+.composer form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.composer .dialoghead {
+  padding: 12px 18px;
+  border-bottom: 1px solid #e5e9e1;
+  margin: 0;
+}
+.composerCrumb {
+  color: #5b6c5f;
+  font-weight: 600;
+}
+.composer .dialoghead button {
+  border: 0;
+  background: transparent;
+  font-size: 20px;
+  padding: 2px 8px;
+}
+.composerBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  min-height: 0;
+}
+.composerMain {
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.composerMain textarea {
+  margin-top: 0;
+}
+.composerSide {
+  background: #f6f8f3;
+  border-left: 1px solid #e5e9e1;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.composerSide label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: #5b6c5f;
+  margin: 0;
+}
+.composerSide input,
+.composerSide select {
+  width: 100%;
+  color: #193e36;
+}
+.composerBlock h3 {
+  margin: 6px 0 4px;
+  font-size: 13px;
+  color: #5b6c5f;
+}
+.subtaskLine {
+  margin: 0;
+  padding: 6px 0;
+  border-bottom: 1px solid #eef1ea;
+  font-size: 14px;
+}
+.subtaskLine.completedTask {
+  color: #7a8376;
+  text-decoration: line-through;
+}
+.subtaskAdd {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.subtaskAdd input {
+  flex: 1;
+}
+.linkButton {
+  border: 0;
+  background: transparent;
+  color: #337457;
+  padding: 6px 0;
+  text-align: left;
+  font-size: 13px;
+}
+.dateChips,
+.priorityPicker div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.dateChips button,
+.priorityPicker button {
+  padding: 3px 8px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+.dateChips [aria-pressed="true"],
+.priorityPicker [aria-pressed="true"] {
+  background: #dceee3;
+  border-color: #81ab91;
+  font-weight: 650;
+}
+.priorityPicker {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: #5b6c5f;
+}
+.flag.p1 {
+  color: #d1453b;
+}
+.flag.p2 {
+  color: #b96c06;
+}
+.flag.p3 {
+  color: #246fe0;
+}
+.flag.p4 {
+  color: #6b766c;
+}
+.composer .actions {
+  padding: 12px 18px;
+  border-top: 1px solid #e5e9e1;
+  margin: 0;
+}
+.actions .spacer {
+  flex: 1;
+}
+@media (max-width: 800px) {
+  .composerBody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .composerSide {
+    border-left: 0;
+    border-top: 1px solid #e5e9e1;
+  }
+  .composer .actions {
+    flex-wrap: wrap;
+  }
+}
+/* Calendar: one time gutter, today badge and a current-time line. */
+.planner > .tools {
+  flex-wrap: wrap;
+}
+.plannerTitle {
+  font-size: 15px;
+  margin-right: auto;
+}
+.stepper {
+  display: inline-flex;
+  border: 1px solid #d5dfd5;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.stepper button {
+  border: 0;
+  border-radius: 0;
+  padding: 6px 10px;
+}
+.stepper button + button {
+  border-left: 1px solid #e3e9e0;
+}
+.plannerDays.withGutter.week {
+  grid-template-columns: 52px repeat(7, minmax(95px, 1fr));
+}
+.plannerDays.withGutter.three {
+  grid-template-columns: 52px repeat(3, minmax(110px, 1fr));
+}
+.plannerDays.withGutter.singleDay {
+  grid-template-columns: 52px minmax(0, 1fr);
+}
+.timeGutter {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  background: white;
+}
+.timeGutter .dayhead {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  min-height: 32px;
+  background: white;
+}
+.timeGutter .allDayBand {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 4px 6px;
+  color: #7c877e;
+}
+.gutterHours {
+  position: relative;
+}
+.gutterHours span {
+  position: absolute;
+  right: 6px;
+  transform: translateY(-50%);
+  font-size: 10px;
+  color: #7c877e;
+}
+.gutterHours .gutterNow {
+  color: #d1453b;
+  font-weight: 700;
+  background: white;
+}
+.nowLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 2px solid #d1453b;
+  z-index: 2;
+  pointer-events: none;
+}
+.nowLine::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: -5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d1453b;
+}
+.currentDay .dayNumber {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: #d1453b;
+  color: white;
+}
+.timedEvent.shared .calendarTaskContent strong,
+.timedEvent.shared .calendarTaskContent small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Project header: quiet actions, destructive ones tucked into a menu. */
+.projectSummary {
+  position: relative;
+}
+.projectActions {
+  float: right;
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+.moreMenu {
+  position: relative;
+}
+.menuPanel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  min-width: 160px;
+  padding: 6px;
+  border: 1px solid #dfe6dc;
+  border-radius: 10px;
+  background: white;
+  box-shadow: 0 8px 24px #1d3b2c26;
+}
+.menuPanel button {
+  border: 0;
+  text-align: left;
+  background: transparent;
+}
+.addSectionColumn {
+  background: transparent !important;
+  border: 1px dashed #c9d5c8 !important;
+  align-self: flex-start;
+}
+.addSectionColumn input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+}
+/* Mobile: compact header, settings in the menu and a floating add button. */
+.fab {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 6;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 0;
+  background: #2f6f4f;
+  color: white;
+  font-size: 26px;
+  box-shadow: 0 6px 20px #1d3b2c55;
+}
+.sideSettings {
+  display: none;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+aside.expanded .sideSettings {
+  display: flex;
+}
+.sideSettings button {
+  border: 1px solid #ffffff33;
+  padding: 6px 10px;
+}
+@media (max-width: 800px) {
+  main {
+    padding-top: 8px;
+  }
+  header {
+    padding-bottom: 8px;
+    font-size: 12px;
+  }
+  .heading > div > small {
+    display: none;
+  }
+  .heading h1 {
+    font-size: 26px;
+    margin: 8px 0 0;
+  }
+  .heading .primary {
+    display: none;
+  }
+  .saveNotice {
+    bottom: 84px;
+  }
+}
+.shade .composer .composerBlock {
+  width: auto;
+  padding: 0;
+  border-radius: 0;
+  max-height: none;
+  overflow: visible;
+  background: transparent;
+}
+.composer .dialoghead,
+.composer .actions {
+  position: sticky;
+  z-index: 2;
+  background: #fff;
+}
+.composer .dialoghead {
+  top: 0;
+}
+.composer .actions {
+  bottom: 0;
+}
+@media (max-width: 800px) {
+  main > header {
+    display: none;
+  }
+  .heading {
+    margin-top: 4px;
+  }
+  .capture {
+    flex-wrap: nowrap;
+    padding: 8px;
+  }
+  .captureBody {
+    flex: 1;
+    flex-basis: auto;
+    min-width: 0;
+  }
+  .capture .primary {
+    flex: none;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+  .projectLayouts {
+    margin-bottom: 10px;
+  }
+}
+/* Week/three-day layouts are a continuous native scroll strip, with no date snapping. */
+.plannerDays.continuous {
+  scroll-snap-type: none;
+  overflow-anchor: none;
+  scroll-behavior: auto;
+}
