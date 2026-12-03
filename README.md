@@ -14,6 +14,16 @@ DayFlow runs in your browser, with a responsive interface for desktops, tablets,
 - **Work with agents:** manage the same workspace through a JSON CLI or a stdio MCP server.
 - **Keep control of your data:** start with a local PGlite database or connect your own Supabase project for access across devices. Export and restore workspace backups.
 
+## Desktop screenshots
+
+**Project board.** Group tasks by status and see their priorities, tags, and deadlines at a glance.
+
+![Studio Website project board with To do, In progress, and Done columns](docs/screenshots/project-board.png)
+
+**Weekly calendar.** See color-coded work sessions across projects. The *Build landing page* task has separate sessions on Monday and Thursday.
+
+![DayFlow weekly calendar showing time blocks for three example projects](docs/screenshots/weekly-calendar.png)
+
 ## Quick start
 
 Use **Node.js 24 LTS or newer** and npm.
