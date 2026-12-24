@@ -148,3 +148,9 @@ The end-to-end suite requires Google Chrome installed locally. Tests use isolate
 ## Technology
 
 React, TypeScript, Vite, PGlite (local PostgreSQL), Supabase (cloud database and authentication), and the Model Context Protocol SDK.
+
+## License
+
+Copyright (C) 2026 6um
+
+DayFlow is licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (AGPL-3.0-only). If you modify DayFlow and let others use it over a network, you must offer those users the source code of your modified version under the same license.
