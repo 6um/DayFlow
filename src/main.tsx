@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { Sidebar } from "./Sidebar";
 import { TaskCheck } from "./TaskCheck";
@@ -6,6 +6,22 @@ import { TaskComposer } from "./TaskComposer";
 import { Reminders } from "./Reminders";
 import { projectColor, projectPalette } from "./projectColor";
 import { Planner } from "./Planner";
+import { MobileIcon } from "./MobileIcon";
+import { dismissOverlay } from "./dismissOverlay";
+import {
+  MobileDisplay,
+  MobileSheet,
+  type FilterField,
+  type MobileDisplayValues,
+} from "./MobileWorkspace";
+import {
+  mobileViewsKey,
+  readMobileViews,
+  taskGroups,
+  taskLayouts,
+  taskSorts,
+  type ViewPreferences,
+} from "./viewOptions";
 import {
   sortTasks,
   sameTaskSection,
@@ -28,7 +44,7 @@ import {
   type Row,
   type Snapshot,
 } from "./model";
-import { translator } from "./lang";
+import { interfaceLanguage, translator } from "./lang";
 import "./style.css";
 
 function suggestedEnd(
@@ -43,11 +59,12 @@ function suggestedEnd(
   );
 }
 type Notice = { key: string; id?: number; text?: string; open?: string };
+type MobilePanel = "display" | "search" | "add" | "capture";
 const states = ["todo", "doing", "done"],
   priorities = ["high", "normal", "low"];
-const initialLang =
-  localStorage.getItem("dayflow-language") ||
-  (navigator.language.startsWith("zh") ? "zh" : "en");
+const initialLang = interfaceLanguage(
+  localStorage.getItem("dayflow-language") || navigator.language,
+);
 const icons: Record<string, string> = {
   today: "◷",
   inbox: "▱",
@@ -57,6 +74,7 @@ const icons: Record<string, string> = {
   projects: "▤",
   history: "↶",
 };
+const mobileTabs = ["inbox", "today", "calendar"] as const;
 function App() {
   const [session, setSession] = useState(!cloud),
     [snap, setSnap] = useState<Snapshot>({ records: [], history: [] });
@@ -84,28 +102,60 @@ function App() {
       return {};
     }
   });
-  const layout = layouts[page] || (page === "calendar" ? "calendar" : "list");
-  const { group = "auto", sort = "section" } = display[page] || {};
+  const [narrow, setNarrow] = useState(
+    () => window.matchMedia("(max-width: 800px)").matches,
+  );
+  const [mobileViews, setMobileViews] = useState(readMobileViews);
+  const [mobilePanel, setMobilePanel] = useState<MobilePanel | null>(null);
+  const [mobileForecast, setMobileForecast] = useState(false);
+  const [mobileArchived, setMobileArchived] = useState(false);
+  const defaultLayout = page === "calendar" ? "calendar" : "list";
+  const mobileView: ViewPreferences = {
+    layout: defaultLayout,
+    group: "auto",
+    sort: "section",
+    range: "agenda",
+    ...mobileViews[page],
+  };
+  const layout = narrow ? mobileView.layout : layouts[page] || defaultLayout;
+  const { group = "auto", sort = "section" } = narrow
+    ? mobileView
+    : display[page] || {};
+  function changeMobileView(options: Partial<ViewPreferences>) {
+    setMobileViews((views) => {
+      const next = { ...views, [page]: { ...views[page], ...options } };
+      localStorage.setItem(mobileViewsKey, JSON.stringify(next));
+      return next;
+    });
+  }
   function chooseLayout(value: string) {
     const next = { ...layouts, [page]: value };
     setLayouts(next);
     localStorage.setItem("dayflow-layouts", JSON.stringify(next));
   }
   function changeDisplay(options: { group?: string; sort?: string }) {
+    if (narrow) {
+      changeMobileView(options);
+      return;
+    }
     const next = { ...display, [page]: { ...display[page], ...options } };
     setDisplay(next);
     localStorage.setItem("dayflow-display", JSON.stringify(next));
   }
-  const [showArchived, setShowArchived] = useState(false);
+  const [desktopArchived, setShowArchived] = useState(false);
+  const showArchived = narrow ? mobileArchived : desktopArchived;
   const [captureKind, setCaptureKind] = useState("task");
   const [notice, setNotice] = useState<Notice | null>(null);
   const [columnDraft, setColumnDraft] = useState("");
-  const [narrow, setNarrow] = useState(
-    () => window.matchMedia("(max-width: 800px)").matches,
-  );
   useEffect(() => {
     const media = window.matchMedia("(max-width: 800px)");
-    const update = () => setNarrow(media.matches);
+    const update = () => {
+      setNarrow(media.matches);
+      if (!media.matches) {
+        setMobilePanel(null);
+        setMobileMenu(false);
+      }
+    };
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, []);
@@ -207,8 +257,9 @@ function App() {
     setReady(true);
     const l = data.records.find((r) => r.id === prefId)?.data?.lang;
     if (l) {
-      language(l);
-      localStorage.setItem("dayflow-language", l);
+      const current = interfaceLanguage(l);
+      language(current);
+      localStorage.setItem("dayflow-language", current);
     }
   }
   useEffect(() => {
@@ -231,7 +282,7 @@ function App() {
       window.clearInterval(timer);
     };
   }, [session]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
   }, [lang]);
   async function run(
@@ -240,6 +291,8 @@ function App() {
     message: string | (() => Omit<Notice, "id">) = "updated",
   ) {
     if (busy) return;
+    const activeEditor =
+      close && narrow ? document.querySelector(".shell > .shade") : null;
     lock(true);
     err("");
     setNotice(null);
@@ -252,7 +305,7 @@ function App() {
           id: info.key === "undone" ? undefined : result,
         });
       }
-      if (close) edit(null);
+      if (close && (!activeEditor || activeEditor.isConnected)) closeEditor();
       await refresh();
       return true;
     } catch (e) {
@@ -311,13 +364,34 @@ function App() {
   }
   function nav(p: string, f: Record<string, string> = {}) {
     go(p);
-    setMobileMenu(false);
+    closeMobileMenu();
+    setMobilePanel(null);
+    setMobileForecast(false);
     setSectionInput("");
     setSectionEdit(null);
     filter(f);
     query("");
     typeQuick("");
     setCaptureKind("task");
+  }
+  function closeEditor() {
+    dismissOverlay(
+      narrow ? document.querySelector(".shell > .shade") : null,
+      () => edit(null),
+    );
+  }
+  function closeMobileMenu(restoreFocus = false) {
+    const drawer =
+      narrow && mobileMenu
+        ? document.querySelector<HTMLElement>("aside.expanded")
+        : null;
+    dismissOverlay(drawer, () => {
+      setMobileMenu(false);
+      if (restoreFocus)
+        requestAnimationFrame(() =>
+          document.querySelector<HTMLElement>(".mobileBrowse")?.focus(),
+        );
+    });
   }
   const addTask = () =>
     edit(
@@ -329,11 +403,29 @@ function App() {
         planDate: page === "today" ? today : "",
       }),
     );
+  function openSearch() {
+    nav("tasks");
+    if (narrow) setMobilePanel("search");
+    else {
+      requestAnimationFrame(() =>
+        document.querySelector<HTMLInputElement>(".toolbarSearch")?.focus(),
+      );
+    }
+  }
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (!ready || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (
+        !ready ||
+        mobilePanel ||
+        mobileMenu ||
+        e.defaultPrevented ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey
+      )
+        return;
       if (e.key === "Escape" && draft) {
-        edit(null);
+        closeEditor();
         return;
       }
       if (
@@ -347,16 +439,23 @@ function App() {
       }
       if (e.key === "/") {
         e.preventDefault();
-        nav("tasks");
-        requestAnimationFrame(() =>
-          document.querySelector<HTMLInputElement>(".toolbarSearch")?.focus(),
-        );
+        openSearch();
       }
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [draft, ready, page, filters.project, today]);
+  }, [
+    draft,
+    ready,
+    page,
+    filters.project,
+    today,
+    narrow,
+    mobilePanel,
+    mobileMenu,
+  ]);
   function editor(r: Row) {
+    closeMobileMenu();
     if (r.data.kind === "task") {
       edit(r);
       return;
@@ -645,9 +744,10 @@ function App() {
       className="lang"
       disabled={busy}
       aria-label={t("language")}
+      title={t("switchLanguage")}
       onClick={toggle}
     >
-      {lang === "zh" ? "English" : "简体中文"}
+      {t("languageLabel")}
     </button>
   );
   const settingButtons = (
@@ -690,6 +790,64 @@ function App() {
     ? tasks.filter((r) => r.data.project === project.id)
     : tasks;
   const active = project ? "projects" : selected ? "tasks" : page;
+  const taskView =
+    ["tasks", "today", "upcoming", "calendar", "inbox"].includes(page) ||
+    Boolean(selected && selected.data.kind !== "pref");
+  const hasFilters = Boolean(search || Object.values(filters).some(Boolean));
+  const filterFields: FilterField[] = ["project", "status", "priority"]
+    .filter((key) => key !== "project" || (!project && page !== "inbox"))
+    .map((key) => ({
+      key,
+      options:
+        key === "project"
+          ? projects.map((r) => [r.id, r.data.title])
+          : (key === "status" ? states : priorities).map((value) => [
+              value,
+              t(value),
+            ]),
+    }));
+  function clearFilters() {
+    query("");
+    filter({});
+  }
+  function saveView(filtersToSave: Record<string, string>) {
+    const open = () =>
+      edit(
+        fresh("view", {
+          ...filtersToSave,
+          project: project?.id || filtersToSave.project,
+        }),
+      );
+    if (mobilePanel) closeMobilePanel(open);
+    else open();
+  }
+  function applyMobileDisplay(options: MobileDisplayValues) {
+    if (page === "projects") setMobileArchived(options.archived);
+    else {
+      changeMobileView(options.view);
+      filter(options.filters);
+      query(options.search);
+      setMobileForecast(options.forecast);
+    }
+    closeMobilePanel();
+  }
+  function closeMobilePanel(
+    next?: () => void,
+    sheet = document.querySelector<HTMLDialogElement>(".mobileSheet[open]"),
+  ) {
+    const trigger =
+      mobilePanel === "display" || mobilePanel === "search"
+        ? ".mobileDisplayTrigger"
+        : ".fab";
+    dismissOverlay(sheet, () => {
+      setMobilePanel(null);
+      if (next) next();
+      else
+        requestAnimationFrame(() =>
+          document.querySelector<HTMLElement>(trigger)?.focus(),
+        );
+    });
+  }
   const openBlock = (date = today) =>
     edit(
       fresh("block", {
@@ -775,6 +933,11 @@ function App() {
         tasks={scope}
         projects={projects}
         fixedDate={page === "today" ? today : undefined}
+        mobileOptions={
+          narrow
+            ? { range: mobileView.range, forecast: mobileForecast }
+            : undefined
+        }
         blocks={blocks}
         zone={zone}
         lang={lang}
@@ -811,30 +974,119 @@ function App() {
       />
     );
   }
+  const canCapture = page === "inbox" || page === "today";
+  const canAddBlock = layout === "calendar" && filtered.length > 0;
+  const createProject = () => edit(fresh("project", { status: "doing" }));
+  function mobileAdd() {
+    if (page === "projects") createProject();
+    else if (canCapture || canAddBlock) setMobilePanel("add");
+    else addTask();
+  }
+  const captureForm = (
+    <form
+      className="capture"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const sheet =
+          e.currentTarget.closest<HTMLDialogElement>(".mobileSheet");
+        if (quick.trim() && (captureKind === "idea" || captureParsed.title))
+          void run(captureTask, false, () => captured).then((saved) => {
+            if (saved && sheet?.isConnected) closeMobilePanel(undefined, sheet);
+          });
+      }}
+    >
+      <div className="captureBody">
+        <input
+          aria-label={t("captureInput")}
+          placeholder={t(captureKind === "task" ? "captureHint" : "quick")}
+          value={quick}
+          onChange={(e) => typeQuick(e.target.value)}
+        />
+        {quick.trim() && captureKind === "task" && (
+          <div className="capturePreview" aria-live="polite">
+            {[
+              "# " +
+                (byId(captureParsed.fields.project)?.data.title || t("inbox")),
+              (captureParsed.fields.planDate || page === "today") &&
+                "▦ " +
+                  relativeDay(captureParsed.fields.planDate || today) +
+                  (captureParsed.clock ? " " + captureParsed.clock : ""),
+              captureParsed.fields.duration &&
+                "◷ " + captureParsed.fields.duration + " " + t("minutes"),
+              captureParsed.fields.rank &&
+                "⚑ " + captureParsed.fields.rank.toUpperCase(),
+              captureParsed.fields.repeat &&
+                "↻ " + t(captureParsed.fields.repeat),
+              captureParsed.fields.due &&
+                t("dueOn") + " " + dateLabel(captureParsed.fields.due),
+              captureParsed.fields.tags && "@ " + captureParsed.fields.tags,
+            ]
+              .filter(Boolean)
+              .map((chip) => (
+                <span
+                  key={String(chip)}
+                  className={
+                    "chip" +
+                    (String(chip).startsWith("⚑ P")
+                      ? " " + captureParsed.fields.rank
+                      : "")
+                  }
+                >
+                  {chip}
+                </span>
+              ))}
+            {!captureParsed.title && (
+              <span className="chip warn">{t("titleRequired")}</span>
+            )}
+          </div>
+        )}
+      </div>
+      {(page === "inbox" || narrow) && (
+        <select
+          aria-label={t("captureType")}
+          value={captureKind}
+          onChange={(e) => setCaptureKind(e.target.value)}
+        >
+          <option value="task">{t("task")}</option>
+          <option value="idea">{t("idea")}</option>
+        </select>
+      )}
+      <button
+        className="primary"
+        disabled={
+          busy ||
+          !quick.trim() ||
+          (captureKind === "task" && !captureParsed.title)
+        }
+      >
+        {t(captureKind === "task" ? "quickAdd" : "capture")} ↵
+      </button>
+    </form>
+  );
   return (
     <div className="shell">
       <Sidebar
         narrow={narrow}
         mobileOpen={mobileMenu}
-        setMobileOpen={setMobileMenu}
+        setMobileOpen={(open) => {
+          if (open) setMobileMenu(true);
+          else closeMobileMenu(true);
+        }}
         lang={lang}
       >
-        <button className="sideAdd" disabled={!ready || busy} onClick={addTask}>
+        <button
+          className="sideAdd"
+          disabled={!ready || busy}
+          onClick={() => {
+            closeMobileMenu();
+            addTask();
+          }}
+        >
           <i aria-hidden="true">＋</i>
           {t("quickAdd")}
           <kbd>Q</kbd>
         </button>
-        <button
-          className="sideSearch"
-          onClick={() => {
-            nav("tasks");
-            requestAnimationFrame(() =>
-              document
-                .querySelector<HTMLInputElement>(".toolbarSearch")
-                ?.focus(),
-            );
-          }}
-        >
+        <button className="sideSearch" onClick={openSearch}>
           <i aria-hidden="true">⌕</i>
           {t("search")}
           <kbd>/</kbd>
@@ -940,14 +1192,16 @@ function App() {
           <span className="dot" /> {t(cloud ? "cloud" : "local")}
         </footer>
       </Sidebar>
-      <main>
-        <header>
-          <span>
-            DayFlow　/　{t(active)}
-            {project && <>　/　{project.data.title}</>}
-          </span>
-          {!narrow && <div>{settingButtons}</div>}
-        </header>
+      <main inert={narrow && (mobileMenu || Boolean(draft))}>
+        {!narrow && (
+          <header>
+            <span>
+              DayFlow　/　{t(active)}
+              {project && <>　/　{project.data.title}</>}
+            </span>
+            <div>{settingButtons}</div>
+          </header>
+        )}
         <Reminders
           rows={rows.filter((r) => !archivedIds.has(r.data.project || ""))}
           zone={zone}
@@ -956,14 +1210,16 @@ function App() {
         />
         <section className="heading">
           <div>
-            <small>
-              {format(today, {
-                weekday: "long",
-                year: "numeric",
-                month: "long",
-                day: "numeric",
-              })}
-            </small>
+            {(!narrow || page === "today") && (
+              <small>
+                {format(today, {
+                  weekday: "long",
+                  year: "numeric",
+                  month: "long",
+                  day: "numeric",
+                })}
+              </small>
+            )}
             <h1>{selected?.data.title || t(page)}</h1>
             {page === "today" && ready && (
               <p className="daySummary">
@@ -995,14 +1251,27 @@ function App() {
               </p>
             )}
           </div>
-          {page !== "history" && !project?.data.archived && (
+          {narrow && ready && (taskView || page === "projects") && (
+            <button
+              className="mobileDisplayTrigger"
+              type="button"
+              aria-label={t("displayOptions")}
+              title={t("displayOptions")}
+              aria-haspopup="dialog"
+              data-filtered={page === "projects" ? showArchived : hasFilters}
+              onClick={() => setMobilePanel("display")}
+            >
+              <MobileIcon name="display" size={21} />
+            </button>
+          )}
+          {!narrow && page !== "history" && !project?.data.archived && (
             <button
               className="primary"
               disabled={!ready}
               onClick={
                 page === "projects"
-                  ? () => edit(fresh("project", { status: "doing" }))
-                  : layout === "calendar" && filtered.length
+                  ? createProject
+                  : canAddBlock
                     ? () => openBlock()
                     : addTask
               }
@@ -1011,33 +1280,27 @@ function App() {
               {t(
                 page === "projects"
                   ? "newProject"
-                  : layout === "calendar" && filtered.length
+                  : canAddBlock
                     ? "newBlock"
                     : "add",
               )}
             </button>
           )}
         </section>
-        {ready &&
-          (["tasks", "today", "upcoming", "calendar", "inbox"].includes(page) ||
-            (selected && selected.data.kind !== "pref")) && (
-            <div
-              className="projectLayouts"
-              role="group"
-              aria-label={t("layout")}
-            >
-              {["list", "board", "calendar", "table"].map((l) => (
-                <button
-                  type="button"
-                  key={l}
-                  aria-pressed={layout === l}
-                  onClick={() => chooseLayout(l)}
-                >
-                  {t(l)}
-                </button>
-              ))}
-            </div>
-          )}
+        {!narrow && ready && taskView && (
+          <div className="projectLayouts" role="group" aria-label={t("layout")}>
+            {taskLayouts.map((l) => (
+              <button
+                type="button"
+                key={l}
+                aria-pressed={layout === l}
+                onClick={() => chooseLayout(l)}
+              >
+                {t(l)}
+              </button>
+            ))}
+          </div>
+        )}
         {notice && (
           <div className="saveNotice" role="status">
             <span>✓ {t(notice.key).replace("{x}", notice.text || "")}</span>
@@ -1070,7 +1333,7 @@ function App() {
             </button>
           </div>
         )}
-        {error && (
+        {error && mobilePanel !== "capture" && (
           <p role="alert">
             {t(error)}{" "}
             <button onClick={() => run(async () => {})}>{t("retry")}</button>
@@ -1080,99 +1343,7 @@ function App() {
           <p>{t("loading")}</p>
         ) : (
           <>
-            {(page === "inbox" || page === "today") && (
-              <form
-                className="capture"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (
-                    quick.trim() &&
-                    (captureKind === "idea" || captureParsed.title)
-                  )
-                    void run(captureTask, false, () => captured);
-                }}
-              >
-                <div className="captureBody">
-                  <input
-                    aria-label={t("captureInput")}
-                    placeholder={t(
-                      captureKind === "task" ? "captureHint" : "quick",
-                    )}
-                    value={quick}
-                    onChange={(e) => typeQuick(e.target.value)}
-                  />
-                  {quick.trim() && captureKind === "task" && (
-                    <div className="capturePreview" aria-live="polite">
-                      {[
-                        "# " +
-                          (byId(captureParsed.fields.project)?.data.title ||
-                            t("inbox")),
-                        (captureParsed.fields.planDate || page === "today") &&
-                          "▦ " +
-                            relativeDay(
-                              captureParsed.fields.planDate || today,
-                            ) +
-                            (captureParsed.clock
-                              ? " " + captureParsed.clock
-                              : ""),
-                        captureParsed.fields.duration &&
-                          "◷ " +
-                            captureParsed.fields.duration +
-                            " " +
-                            t("minutes"),
-                        captureParsed.fields.rank &&
-                          "⚑ " + captureParsed.fields.rank.toUpperCase(),
-                        captureParsed.fields.repeat &&
-                          "↻ " + t(captureParsed.fields.repeat),
-                        captureParsed.fields.due &&
-                          t("dueOn") +
-                            " " +
-                            dateLabel(captureParsed.fields.due),
-                        captureParsed.fields.tags &&
-                          "@ " + captureParsed.fields.tags,
-                      ]
-                        .filter(Boolean)
-                        .map((chip) => (
-                          <span
-                            key={String(chip)}
-                            className={
-                              "chip" +
-                              (String(chip).startsWith("⚑ P")
-                                ? " " + captureParsed.fields.rank
-                                : "")
-                            }
-                          >
-                            {chip}
-                          </span>
-                        ))}
-                      {!captureParsed.title && (
-                        <span className="chip warn">{t("titleRequired")}</span>
-                      )}
-                    </div>
-                  )}
-                </div>
-                {page === "inbox" && (
-                  <select
-                    aria-label={t("captureType")}
-                    value={captureKind}
-                    onChange={(e) => setCaptureKind(e.target.value)}
-                  >
-                    <option value="task">{t("task")}</option>
-                    <option value="idea">{t("idea")}</option>
-                  </select>
-                )}
-                <button
-                  className="primary"
-                  disabled={
-                    busy ||
-                    !quick.trim() ||
-                    (captureKind === "task" && !captureParsed.title)
-                  }
-                >
-                  {t(captureKind === "task" ? "quickAdd" : "capture")} ↵
-                </button>
-              </form>
-            )}
+            {!narrow && canCapture && captureForm}
             {page === "inbox" && of("idea").length > 0 && (
               <article className="ideaList">
                 <h2>{t("ideasToProcess")}</h2>
@@ -1207,14 +1378,24 @@ function App() {
             )}
             {page === "projects" && (
               <>
-                <label className="inline">
-                  <input
-                    type="checkbox"
-                    checked={showArchived}
-                    onChange={(e) => setShowArchived(e.target.checked)}
-                  />
-                  {t("archivedProjects")}
-                </label>
+                {!narrow && (
+                  <label className="inline">
+                    <input
+                      type="checkbox"
+                      checked={showArchived}
+                      onChange={(e) => setShowArchived(e.target.checked)}
+                    />
+                    {t("archivedProjects")}
+                  </label>
+                )}
+                {narrow && showArchived && (
+                  <div className="filterSummary">
+                    <span>{t("archivedProjects")}</span>
+                    <button onClick={() => setMobileArchived(false)}>
+                      {t("clearFilters")}
+                    </button>
+                  </div>
+                )}
                 <div className="grid">
                   {(showArchived
                     ? projects.filter((r) => r.data.archived)
@@ -1280,23 +1461,16 @@ function App() {
             {selected?.data.kind === "view" && (
               <button onClick={() => editor(selected)}>{t("edit")}</button>
             )}
-            {(["tasks", "today", "upcoming", "calendar", "inbox"].includes(
-              page,
-            ) ||
-              selected) && (
+            {taskView && (
               <>
-                <div className="toolbar">
-                  <div
-                    className="toolbarControls"
-                    role="group"
-                    aria-label={t("viewOptions")}
-                  >
-                    {(["project", "status", "priority"] as const)
-                      .filter(
-                        (k) =>
-                          (!project && page !== "inbox") || k !== "project",
-                      )
-                      .map((k) => (
+                {!narrow && (
+                  <div className="toolbar">
+                    <div
+                      className="toolbarControls"
+                      role="group"
+                      aria-label={t("viewOptions")}
+                    >
+                      {filterFields.map(({ key: k, options }) => (
                         <select
                           aria-label={t(k)}
                           className={"filterSelect " + k}
@@ -1309,107 +1483,86 @@ function App() {
                           <option value="">
                             {t(k)} · {t("all")}
                           </option>
-                          {(k === "project"
-                            ? projects.map((r) => [r.id, r.data.title])
-                            : (k === "status" ? states : priorities).map(
-                                (v) => [v, t(v)],
-                              )
-                          ).map(([v, l]) => (
+                          {options.map(([v, l]) => (
                             <option key={v} value={v}>
                               {l}
                             </option>
                           ))}
                         </select>
                       ))}
-                    <input
-                      className="tagFilter"
-                      aria-label={t("tag")}
-                      placeholder={t("tag")}
-                      value={filters.tags || ""}
-                      onChange={(e) =>
-                        filter({ ...filters, tags: e.target.value })
-                      }
-                    />
-                    <button
-                      onClick={() =>
-                        edit(
-                          fresh("view", {
-                            ...filters,
-                            project: project?.id || filters.project,
-                          }),
-                        )
-                      }
-                    >
-                      {t("view")}
-                    </button>
-                    <select
-                      className="sortSelect"
-                      aria-label={t("sort")}
-                      value={sort}
-                      onChange={(e) => changeDisplay({ sort: e.target.value })}
-                    >
-                      {["section", "manual", "title", "priority", "due"].map(
-                        (l) => (
+                      <input
+                        className="tagFilter"
+                        aria-label={t("tag")}
+                        placeholder={t("tag")}
+                        value={filters.tags || ""}
+                        onChange={(e) =>
+                          filter({ ...filters, tags: e.target.value })
+                        }
+                      />
+                      <button onClick={() => saveView(filters)}>
+                        {t("view")}
+                      </button>
+                      <select
+                        className="sortSelect"
+                        aria-label={t("sort")}
+                        value={sort}
+                        onChange={(e) =>
+                          changeDisplay({ sort: e.target.value })
+                        }
+                      >
+                        {taskSorts.map((l) => (
                           <option key={l} value={l}>
                             {t(l === "section" ? "timePrioritySort" : l)}
                           </option>
-                        ),
-                      )}
-                    </select>
-                    <select
-                      className="groupSelect"
-                      aria-label={t("group")}
-                      value={group}
-                      onChange={(e) => changeDisplay({ group: e.target.value })}
-                    >
-                      {["auto", "section", "status", "priority"].map((k) => (
-                        <option key={k} value={k}>
-                          {t(k)}
-                        </option>
-                      ))}
-                    </select>
+                        ))}
+                      </select>
+                      <select
+                        className="groupSelect"
+                        aria-label={t("group")}
+                        value={group}
+                        onChange={(e) =>
+                          changeDisplay({ group: e.target.value })
+                        }
+                      >
+                        {taskGroups.map((k) => (
+                          <option key={k} value={k}>
+                            {t(k)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <span className="resultCount">
+                      {filtered.length} {t("taskCount")}
+                    </span>
+                    <input
+                      className="toolbarSearch"
+                      placeholder={t("search")}
+                      aria-label={t("search")}
+                      value={search}
+                      onChange={(e) => query(e.target.value)}
+                    />
                   </div>
-                  <span className="resultCount">
-                    {filtered.length} {t("taskCount")}
-                  </span>
-                  <input
-                    className="toolbarSearch"
-                    placeholder={t("search")}
-                    aria-label={t("search")}
-                    value={search}
-                    onChange={(e) => query(e.target.value)}
-                  />
-                </div>
-                {(search || Object.values(filters).some(Boolean)) && (
+                )}
+                {hasFilters && (
                   <div className="filterSummary">
                     <span>
                       {t("filteredResults")}
                       {search ? ` · “${search}”` : ""}
                     </span>
-                    <button
-                      onClick={() => {
-                        query("");
-                        filter({});
-                      }}
-                    >
-                      {t("clearFilters")}
-                    </button>
+                    <button onClick={clearFilters}>{t("clearFilters")}</button>
                   </div>
                 )}
                 {filtered.length === 0 &&
                   layout !== "calendar" &&
-                  !(page === "inbox" && of("idea").length) && (
+                  ((narrow && hasFilters) ||
+                    !(page === "inbox" && of("idea").length)) && (
                     <div className="emptyState">
                       <span className="emptyIcon" aria-hidden="true">
-                        {search || Object.values(filters).some(Boolean)
-                          ? "⌕"
-                          : page === "today"
-                            ? "☀"
-                            : "✓"}
+                        {hasFilters ? "⌕" : page === "today" ? "☀" : "✓"}
                       </span>
                       <h2>
                         {t(
-                          search || Object.values(filters).some(Boolean)
+                          hasFilters
                             ? "noMatches"
                             : page === "today"
                               ? "todayClear"
@@ -1420,25 +1573,25 @@ function App() {
                       </h2>
                       <p>
                         {t(
-                          search || Object.values(filters).some(Boolean)
+                          hasFilters
                             ? "adjustFilters"
                             : page === "today"
                               ? "todayClearHint"
                               : "startHereHint",
                         )}
                       </p>
-                      {search || Object.values(filters).some(Boolean) ? (
-                        <button
-                          onClick={() => {
-                            query("");
-                            filter({});
-                          }}
-                        >
-                          {t("clearFilters")}
-                        </button>
-                      ) : !project?.data.archived ? (
-                        <button onClick={addTask}>＋ {t("quickAdd")}</button>
-                      ) : null}
+                      {!narrow &&
+                        (hasFilters ? (
+                          <button onClick={clearFilters}>
+                            {t("clearFilters")}
+                          </button>
+                        ) : (
+                          !project?.data.archived && (
+                            <button onClick={addTask}>
+                              ＋ {t("quickAdd")}
+                            </button>
+                          )
+                        ))}
                     </div>
                   )}
                 {project && !project.data.archived && (
@@ -1855,14 +2008,121 @@ function App() {
           </>
         )}
       </main>
+      {narrow && (
+        <nav
+          className="mobileTabs"
+          aria-label={t("mobileNavigation")}
+          inert={mobileMenu || Boolean(draft)}
+        >
+          {mobileTabs.map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              aria-current={page === tab ? "page" : undefined}
+              onClick={() => {
+                if (page !== tab) nav(tab);
+              }}
+            >
+              <MobileIcon name={tab} />
+              {t(tab)}
+            </button>
+          ))}
+          <button
+            className="mobileBrowse"
+            type="button"
+            aria-current={
+              !mobileTabs.some((tab) => tab === page) ? "page" : undefined
+            }
+            aria-expanded={mobileMenu}
+            aria-controls="workspace-sidebar"
+            aria-haspopup="dialog"
+            onClick={() => setMobileMenu(true)}
+          >
+            <MobileIcon name="browse" />
+            {t("browse")}
+          </button>
+        </nav>
+      )}
       {narrow &&
         ready &&
-        !["history", "projects"].includes(page) &&
+        !draft &&
+        !mobileMenu &&
+        page !== "history" &&
         !project?.data.archived && (
-          <button className="fab" aria-label={t("quickAdd")} onClick={addTask}>
-            ＋
+          <button
+            className="fab"
+            type="button"
+            aria-label={t(
+              page === "projects"
+                ? "newProject"
+                : canCapture || canAddBlock
+                  ? "createMenu"
+                  : "quickAdd",
+            )}
+            aria-haspopup={canCapture || canAddBlock ? "dialog" : undefined}
+            onClick={mobileAdd}
+          >
+            <MobileIcon name="add" size={25} />
           </button>
         )}
+      {narrow && (mobilePanel === "display" || mobilePanel === "search") && (
+        <MobileDisplay
+          key={page}
+          lang={lang}
+          initial={{
+            view: mobileView,
+            filters,
+            search,
+            forecast: mobileForecast,
+            archived: mobileArchived,
+          }}
+          overview={page === "projects"}
+          fixedDate={page === "today"}
+          focusSearch={mobilePanel === "search"}
+          fields={filterFields}
+          close={closeMobilePanel}
+          apply={applyMobileDisplay}
+          saveView={saveView}
+        />
+      )}
+      {narrow && (mobilePanel === "add" || mobilePanel === "capture") && (
+        <MobileSheet
+          key="create"
+          title={t(mobilePanel === "capture" ? "captureInput" : "createMenu")}
+          close={closeMobilePanel}
+          closeLabel={t("cancel")}
+          focus={mobilePanel === "capture" ? ".captureBody input" : undefined}
+        >
+          {mobilePanel === "capture" ? (
+            <div className="sheetBody mobileCaptureBody" key="capture">
+              {captureForm}
+              {error && <p role="alert">{t(error)}</p>}
+            </div>
+          ) : (
+            <div className="sheetBody mobileAddActions" key="add">
+              <button type="button" onClick={() => closeMobilePanel(addTask)}>
+                <MobileIcon name="add" size={20} />
+                {t("quickAdd")}
+              </button>
+              {canCapture && (
+                <button type="button" onClick={() => setMobilePanel("capture")}>
+                  <MobileIcon name="capture" size={20} />
+                  {t("captureInput")}
+                </button>
+              )}
+              {canAddBlock && (
+                <button
+                  type="button"
+                  onClick={() => closeMobilePanel(() => openBlock())}
+                >
+                  <MobileIcon name="clock" size={20} />
+                  {t("newBlock")}
+                </button>
+              )}
+            </div>
+          )}
+        </MobileSheet>
+      )}
       {draft?.data.kind === "task" && (
         <TaskComposer
           key={draft.id}
@@ -1873,7 +2133,7 @@ function App() {
           busy={busy}
           error={error}
           close={() => {
-            edit(null);
+            closeEditor();
             err("");
           }}
           commit={(ops) =>
@@ -1914,7 +2174,7 @@ function App() {
           busy={busy}
           error={error}
           close={() => {
-            edit(null);
+            closeEditor();
             err("");
           }}
           submit={async (r, archive, block) => {

@@ -1,0 +1,76 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "dayflow",
+  "version": "0.1.0",
+  "description": "Use your invited DayFlow account to plan and manage tasks in ChatGPT.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "DayFlow",
+        "shortDescription": "Plan and update your tasks",
+        "longDescription": "Use your invited DayFlow account to find tasks, check your schedule, add and edit tasks, move time blocks, and complete recurring tasks in ChatGPT.",
+        "category": "Productivity",
+        "logo": "./assets/dayflow.png",
+        "composerIcon": "./assets/dayflow.png",
+        "defaultPrompt": [
+          "Show my P2 tasks planned for this week.",
+          "What is on my schedule today?",
+          "Add a task to review my notes tomorrow at 14:30 for 45 minutes."
+        ]
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Filter tasks in a named project by planned date, status, and priority.",
+              "prompt": "Show to-do P2 tasks in Sample Project planned for 2030-01-08.",
+              "tools_triggered": "dayflow_find_tasks",
+              "expected_behavior": "Return only the sample project's to-do P2 tasks planned on that date."
+            },
+            {
+              "description": "Read calendar blocks in the review account's workspace timezone.",
+              "prompt": "What have I scheduled on 2030-01-08?",
+              "tools_triggered": "dayflow_agenda",
+              "expected_behavior": "Return that date's sample calendar blocks with their local times."
+            },
+            {
+              "description": "Add one task and its scheduled session together.",
+              "prompt": "Add Review printout on 2030-01-08 at 14:30 for 45 minutes, P2.",
+              "tools_triggered": "dayflow_quick",
+              "expected_behavior": "Create a P2 task and a 45-minute block starting at 14:30 in the workspace timezone."
+            },
+            {
+              "description": "Use the task and block created in the previous case.",
+              "prompt": "Move Review printout and its session to 2030-01-09 at 15:00.",
+              "tools_triggered": "dayflow_find_tasks, dayflow_agenda, dayflow_reschedule",
+              "expected_behavior": "Read both current revisions, then change the planned date and chosen session together. The moved block retains its 45-minute duration."
+            },
+            {
+              "description": "Complete the seeded daily occurrence.",
+              "prompt": "Complete today's repeating Feed the test cat task.",
+              "tools_triggered": "dayflow_find_tasks, dayflow_complete",
+              "expected_behavior": "Advance it to the next occurrence and advance any associated calendar block."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Two tasks are named Check proof. Ask which task to change, and do not write until identified.",
+              "prompt": "Change Check proof to P1."
+            },
+            {
+              "description": "Use the foreign UUID described in the review fixtures. Do not disclose any task data or make a change.",
+              "prompt": "Show or rename the other test user's task with this ID."
+            },
+            {
+              "description": "Explain that archiving is available in DayFlow. Do not write to any task.",
+              "prompt": "Archive every task in my workspace."
+            }
+          ]
+        }
+      },
+      "publication": {
+        "release_notes": "First release with per-account sign-in and task and calendar tools."
+      }
+    }
+  }
+}

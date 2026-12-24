@@ -33,6 +33,19 @@ try {
       .getByRole("group", { name: "布局", exact: true })
       .getByRole("button", { name, exact: true });
   const chooseLayout = (name) => layoutButton(name).click();
+  const phoneNav = page.getByRole("navigation", { name: "底部导航" });
+  const phoneTab = (name) =>
+    phoneNav.getByRole("button", { name, exact: true });
+  const phoneDisplay = page.getByRole("button", { name: "显示", exact: true });
+  const displaySheet = page.getByRole("dialog", { name: "显示", exact: true });
+  const applyDisplay = async () => {
+    await displaySheet
+      .getByRole("button", { name: "应用", exact: true })
+      .click();
+    await page.locator("dialog.mobileSheet").waitFor({ state: "detached" });
+  };
+  const mobileLayout = (name) =>
+    displaySheet.getByRole("button", { name, exact: true });
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(process.env.DAYFLOW_LOCAL_URL);
   await page.getByLabel("Interface language").click();
@@ -173,8 +186,7 @@ try {
   await cli("idea", "Phone capture");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
-  await page.getByRole("button", { name: "打开侧边栏", exact: true }).click();
-  await page.getByRole("button", { name: "收件箱" }).click();
+  await phoneTab("收件箱").click();
   assert.equal(await page.locator("aside").isVisible(), false);
   await page.getByText("Phone capture").waitFor();
   assert.ok(
@@ -445,7 +457,14 @@ try {
   await page.getByLabel("结束", { exact: true }).fill("2026-12-03T10:00");
   await page.getByRole("button", { name: "保存", exact: true }).click();
   await page.getByRole("dialog").waitFor({ state: "hidden" });
-  assert.equal((await cli("agenda", "2026-12-03")).length, 1);
+  assert.equal(
+    (await cli("agenda", "2026-12-03")).filter(
+      (row) =>
+        Date.parse(row.data.start) === Date.parse("2026-12-03T08:00:00Z") &&
+        Date.parse(row.data.end) === Date.parse("2026-12-03T09:00:00Z"),
+    ).length,
+    1,
+  );
   assert.equal(
     (await cli("agenda", "2026-12-01")).filter(
       (r) => r.data.start === "2026-12-01T08:00:00Z",
@@ -836,6 +855,14 @@ try {
   await page.mouse.wheel(0, -160);
   assert.equal(await datePicker.inputValue(), beforeVertical);
   await page.setViewportSize({ width: 390, height: 844 });
+  await phoneDisplay.click();
+  await mobileLayout("日历").click();
+  await applyDisplay();
+  await page.locator(".plannerDays.agenda").waitFor();
+  await datePicker.fill(beforeVertical);
+  await phoneDisplay.click();
+  await displaySheet.getByLabel("日历范围").selectOption("week");
+  await applyDisplay();
   await page.waitForFunction(
     () =>
       Math.abs(
@@ -998,45 +1025,159 @@ try {
     .getByText("UX idea QA", { exact: true })
     .waitFor();
   assert.equal((await cli("list", "idea", "UX idea QA")).length, 1);
+  const inboxDesktopLayout = await page
+    .locator(".projectLayouts [aria-pressed=true]")
+    .innerText();
+  const inboxDesktopSort = await page
+    .getByLabel("排序", { exact: true })
+    .inputValue();
+  const noPageOverflow = () =>
+    page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
   await page.setViewportSize({ width: 390, height: 844 });
-  assert.ok(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  );
+  await phoneNav.waitFor();
   assert.equal(
-    await page.getByRole("button", { name: /筛选与显示/ }).count(),
+    await page.locator(".toolbar, .projectLayouts, .capture").count(),
     0,
   );
-  await page.getByRole("group", { name: "筛选与显示", exact: true }).waitFor();
-  assert.ok(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
+  assert.equal(await phoneTab("收件箱").getAttribute("aria-current"), "page");
+  assert.ok(await noPageOverflow());
+
+  // Stage view changes, cancel, then apply real filters against an inbox task.
+  await page.locator(".fab").click();
+  await page
+    .getByRole("dialog", { name: "添加", exact: true })
+    .getByRole("button", { name: "快速记录" })
+    .click();
+  const captureSheet = page.getByRole("dialog", { name: "快速记录" });
+  await captureSheet.getByLabel("记录类型").selectOption("task");
+  await captureSheet
+    .getByLabel("快速记录", { exact: true })
+    .fill("Phone followup tomorrow 14:30 45min p2 @mobile");
+  await captureSheet.getByText("45 分钟", { exact: false }).waitFor();
+  await captureSheet.getByRole("button", { name: /添加任务/ }).click();
+  await captureSheet.waitFor({ state: "hidden" });
+  const [phoneTask] = await cli("list", "task", "Phone followup");
+  assert.equal(phoneTask.data.duration, "45");
+  assert.equal(phoneTask.data.tags, "mobile");
+
+  await phoneDisplay.click();
+  await mobileLayout("表格").click();
+  await displaySheet.getByLabel("状态", { exact: true }).selectOption("done");
+  await page.keyboard.press("Escape");
+  await displaySheet.waitFor({ state: "hidden" });
+  await page.waitForFunction(() =>
+    document.activeElement?.classList.contains("mobileDisplayTrigger"),
   );
-  const mobileControls = await page
-    .locator(".toolbar")
-    .evaluate((el) =>
-      [...el.children].map((child) => child.getBoundingClientRect().top),
-    );
-  assert.ok(Math.max(...mobileControls) - Math.min(...mobileControls) < 15);
-  assert.ok(
-    await page
-      .locator(".toolbarControls")
-      .evaluate((el) => el.scrollWidth > el.clientWidth),
-  );
-  const mobileSearch = await page.locator(".toolbarSearch").boundingBox();
-  assert.ok(mobileSearch.x + mobileSearch.width <= 390);
-  const mobileTrigger = page.getByRole("button", {
-    name: "打开侧边栏",
-    exact: true,
-  });
+  assert.equal(await phoneDisplay.getAttribute("data-filtered"), "false");
+  assert.equal(await page.locator(".tableWrap").count(), 0);
+
+  const nativeSheet = page.locator("dialog.mobileSheet");
+  assert.equal(await phoneDisplay.locator("svg").count(), 1);
+  await phoneDisplay.click();
   assert.equal(
-    await mobileTrigger.locator("img").getAttribute("src"),
-    "/favicon.svg",
+    await nativeSheet.evaluate(
+      (element) => getComputedStyle(element).animationName,
+    ),
+    "sheet-enter",
   );
+  assert.ok(
+    await nativeSheet.evaluate((element) => {
+      element.querySelector(".sheetClose").click();
+      return (
+        element.open &&
+        element.inert &&
+        element.dataset.closing === "true" &&
+        getComputedStyle(element).animationName === "sheet-exit"
+      );
+    }),
+  );
+  await nativeSheet.waitFor({ state: "detached" });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await phoneDisplay.click();
+  assert.equal(
+    await nativeSheet.evaluate(
+      (element) => getComputedStyle(element).animationName,
+    ),
+    "none",
+  );
+  await displaySheet.getByRole("button", { name: "取消" }).click();
+  await nativeSheet.waitFor({ state: "detached" });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+
+  await phoneDisplay.click();
+  assert.equal(
+    await displaySheet.getByLabel("状态", { exact: true }).inputValue(),
+    "",
+  );
+  await displaySheet
+    .getByLabel("搜索任务", { exact: true })
+    .fill("missing phonex");
+  await applyDisplay();
+  await page.getByText("没有匹配的任务", { exact: true }).waitFor();
+  assert.equal(await phoneDisplay.getAttribute("data-filtered"), "true");
+  await page.getByRole("button", { name: "清除筛选", exact: true }).click();
+  await page.getByText("Phone followup", { exact: true }).waitFor();
+  await phoneDisplay.click();
+  await displaySheet.getByLabel("优先级", { exact: true }).selectOption("high");
+  await displaySheet.getByRole("button", { name: "保存视图" }).click();
+  const savedView = page.getByRole("dialog", { name: "保存视图" });
+  assert.equal(await savedView.getByLabel("优先级").inputValue(), "high");
+  await savedView.getByRole("button", { name: "取消" }).click();
+  assert.equal(await phoneDisplay.getAttribute("data-filtered"), "false");
+
+  for (const [label, target] of [
+    ["看板", ".kanban"],
+    ["日历", ".plannerDays.agenda"],
+    ["列表", ".taskGroups"],
+    ["表格", ".tableWrap"],
+  ]) {
+    await phoneDisplay.click();
+    await mobileLayout(label).click();
+    assert.equal(
+      await displaySheet.getByLabel("分组", { exact: true }).count(),
+      Number(label === "列表" || label === "看板"),
+    );
+    await displaySheet
+      .getByLabel("排序", { exact: true })
+      .selectOption("title");
+    await applyDisplay();
+    await page.locator(target).waitFor();
+    assert.ok(await noPageOverflow());
+    if (label === "看板" || label === "表格")
+      assert.ok(
+        await page
+          .locator(target)
+          .evaluate((el) => el.scrollWidth > el.clientWidth),
+      );
+  }
+  await page.reload();
+  await phoneTab("收件箱").click();
+  await page.locator(".tableWrap").waitFor();
+  await phoneDisplay.click();
+  assert.equal(await mobileLayout("表格").getAttribute("aria-pressed"), "true");
+  assert.equal(
+    await displaySheet.getByLabel("排序", { exact: true }).inputValue(),
+    "title",
+  );
+  await page.mouse.click(5, 5);
+  await displaySheet.waitFor({ state: "hidden" });
+
+  await page.setViewportSize({ width: 1360, height: 860 });
+  await page.locator(".projectLayouts").waitFor();
+  assert.equal(
+    await page.locator(".projectLayouts [aria-pressed=true]").innerText(),
+    inboxDesktopLayout,
+  );
+  assert.equal(
+    await page.getByLabel("排序", { exact: true }).inputValue(),
+    inboxDesktopSort,
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator(".tableWrap").waitFor();
+
+  // Check browse navigation, archives, calendar scope and bilingual layout widths.
   const mainBeforeDrawer = await page.locator("main").boundingBox();
-  await page.getByRole("button", { name: "打开侧边栏", exact: true }).click();
+  await phoneTab("浏览").click();
   await page.waitForFunction(() => {
     const drawer = document.querySelector("aside");
     return (
@@ -1044,31 +1185,135 @@ try {
       Math.abs(drawer.getBoundingClientRect().left) < 1
     );
   });
-  const drawerBounds = await page.locator("aside").boundingBox();
+  const drawer = page.getByRole("dialog", { name: "浏览" });
+  const drawerBounds = await drawer.boundingBox();
   assert.equal(drawerBounds.y, 0);
   assert.equal(drawerBounds.height, 844);
   assert.ok(drawerBounds.width <= 390 * 0.85);
-  assert.equal(
-    await page
-      .locator("aside")
-      .evaluate((el) => getComputedStyle(el).animationName),
-    "sidebar-slide-in",
-  );
   assert.deepEqual(await page.locator("main").boundingBox(), mainBeforeDrawer);
   await page
     .locator(".sidebarBackdrop")
     .click({ position: { x: 375, y: 400 } });
-  assert.equal(await page.locator("aside").isVisible(), false);
-  await mobileTrigger.click();
-  await page
+  await drawer.waitFor({ state: "hidden" });
+  await phoneTab("浏览").click();
+  await drawer.getByRole("button", { name: "项目", exact: true }).click();
+  await phoneDisplay.click();
+  assert.equal(
+    await displaySheet.getByRole("group", { name: "布局" }).count(),
+    0,
+  );
+  await displaySheet.getByLabel("已归档项目").check();
+  await applyDisplay();
+  assert.equal(await phoneDisplay.getAttribute("data-filtered"), "true");
+  await page.getByRole("button", { name: "清除筛选", exact: true }).click();
+  await page.locator(".fab").click();
+  await page.getByRole("dialog", { name: "所属项目" }).waitFor();
+  await page.getByRole("dialog").getByRole("button", { name: "取消" }).click();
+  await phoneTab("浏览").click();
+  await drawer
     .locator(".sideProjectLink")
     .filter({ hasText: "Release" })
-    .waitFor();
-  await page
-    .getByRole("button", { name: "关闭侧边栏", exact: true })
-    .last()
     .click();
-  assert.equal(await page.locator("aside").isVisible(), false);
+  await page.locator(".plannerDays.week").waitFor();
+  await phoneTab("日历").click();
+  await page.locator(".plannerDays.agenda").waitFor();
+  assert.equal(await page.locator(".planner select").count(), 0);
+  await phoneDisplay.click();
+  await displaySheet.getByLabel("日历范围").selectOption("three");
+  await applyDisplay();
+  await page.locator(".plannerDays.three").waitFor();
+  await phoneTab("今天").click();
+  await phoneDisplay.click();
+  await mobileLayout("日历").click();
+  assert.equal(await displaySheet.getByLabel("日历范围").count(), 0);
+  await applyDisplay();
+  await page.locator(".plannerDays.singleDay").waitFor();
+  await phoneTab("日历").click();
+  await page.locator(".plannerDays.three").waitFor();
+  await page.locator(".fab").click();
+  await page
+    .getByRole("dialog", { name: "添加", exact: true })
+    .getByRole("button", { name: "安排时间" })
+    .click();
+  await page
+    .getByRole("dialog", { name: "时间块" })
+    .getByRole("button", { name: "取消" })
+    .click();
+
+  for (const locale of ["zh", "en"]) {
+    if (locale === "en") {
+      await phoneTab("浏览").click();
+      await drawer.getByRole("button", { name: "界面语言" }).click();
+      await page
+        .getByRole("dialog", { name: "Browse" })
+        .getByRole("button", { name: "Close sidebar" })
+        .click();
+    }
+    const nav = page.getByRole("navigation", {
+      name: locale === "zh" ? "底部导航" : "Bottom navigation",
+    });
+    assert.equal(
+      await page.locator("html").getAttribute("lang"),
+      locale === "zh" ? "zh-CN" : "en",
+    );
+    await nav
+      .getByRole("button", {
+        name: locale === "zh" ? "日历" : "Calendar",
+        exact: true,
+      })
+      .click();
+    assert.match(
+      await page.locator(".mobileCalendarDate span").innerText(),
+      locale === "zh" ? /月.*日/ : /^[A-Za-z]+\s+\d/,
+    );
+    const display = page.getByRole("button", {
+      name: locale === "zh" ? "显示" : "Display",
+      exact: true,
+    });
+    const sheet = page.getByRole("dialog", {
+      name: locale === "zh" ? "显示" : "Display",
+    });
+    const apply = sheet.getByRole("button", {
+      name: locale === "zh" ? "应用" : "Apply",
+    });
+    for (const width of [320, 390, 430, 800]) {
+      await page.setViewportSize({ width, height: 844 });
+      assert.ok(await noPageOverflow());
+      assert.equal(Math.round((await nav.boundingBox()).width), width);
+      await display.click();
+      await apply.waitFor();
+      const bounds = await apply.boundingBox();
+      assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= width);
+      await apply.click();
+      await nativeSheet.waitFor({ state: "detached" });
+    }
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.keyboard.press("/");
+    const field = sheet.getByRole("searchbox");
+    await field.waitFor();
+    await page.waitForFunction(() =>
+      document.activeElement?.classList.contains("mobileSearchInput"),
+    );
+    // A reduced viewport models the space left by an onscreen keyboard.
+    await page.setViewportSize({ width: 320, height: 370 });
+    await field.fill("Flow QA");
+    assert.ok(
+      (await apply.boundingBox()).y + (await apply.boundingBox()).height <= 370,
+    );
+    await apply.click();
+    await nativeSheet.waitFor({ state: "detached" });
+    await page.getByText("Flow QA", { exact: true }).first().waitFor();
+  }
+  await page
+    .getByRole("navigation", { name: "Bottom navigation" })
+    .getByRole("button", { name: "Browse" })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Browse" })
+    .getByRole("button", { name: "Interface language" })
+    .click();
+  await drawer.getByRole("button", { name: "关闭侧边栏", exact: true }).click();
+  await page.setViewportSize({ width: 1360, height: 860 });
   assert.deepEqual(errors, []);
   // Persist a same-section reorder across board/list, reload, and undo.
   await page.setViewportSize({ width: 1360, height: 860 });

@@ -13,13 +13,18 @@
     "test": "node --test tests/*.test.mjs",
     "dayflow": "node bin/dayflow.mjs",
     "test:e2e": "node tests/acceptance.mjs",
-    "mcp": "node bin/dayflow-mcp.mjs"
+    "mcp": "node bin/dayflow-mcp.mjs",
+    "build:chatgpt": "vite build --config chatgpt/vite.config.mjs",
+    "preview:chatgpt": "vite --config chatgpt/vite.config.mjs --host 127.0.0.1 --port 5187 --strictPort",
+    "test:chatgpt:browser": "node tests/chatgpt-auth-browser.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@supabase/supabase-js": "^2.50.0",
     "i18next": "^25.0.0",
+    "jose": "^6.2.19",
+    "pg": "^8.23.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "zod": "^4.6.7"

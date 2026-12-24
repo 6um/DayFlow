@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { translator } from "./lang";
+import { MobileIcon } from "./MobileIcon";
 
 const clamp = (width: number) => Math.max(200, Math.min(360, width));
 
@@ -26,6 +27,15 @@ export function Sidebar({
   });
   const [resizing, setResizing] = useState(false);
   const open = narrow ? mobileOpen : expanded;
+  const drawer = useRef<HTMLElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (narrow && mobileOpen) closeButton.current?.focus();
+    else if (drawer.current) {
+      delete drawer.current.dataset.closing;
+      drawer.current.inert = false;
+    }
+  }, [narrow, mobileOpen]);
   function toggle() {
     if (narrow) setMobileOpen(!mobileOpen);
     else {
@@ -39,32 +49,31 @@ export function Sidebar({
   }
   return (
     <>
-      {!open && (
+      {!narrow && !open && (
         <button
-          className={
-            "sidebarToggle sidebarReopen" + (narrow ? " brandMenu" : "")
-          }
+          className="sidebarToggle sidebarReopen"
           aria-label={t("openSidebar")}
           aria-expanded={false}
           aria-controls="workspace-sidebar"
           onClick={toggle}
         >
-          {narrow ? (
-            <img src="/favicon.svg" alt="" width="40" height="40" />
-          ) : (
-            <SidebarIcon />
-          )}
+          <SidebarIcon />
         </button>
       )}
       {narrow && open && (
         <button
           className="sidebarBackdrop"
           aria-label={t("closeSidebar")}
+          tabIndex={-1}
           onClick={() => setMobileOpen(false)}
         />
       )}
       <aside
+        ref={drawer}
         id="workspace-sidebar"
+        role={narrow ? "dialog" : undefined}
+        aria-label={narrow ? t("browse") : undefined}
+        aria-modal={narrow && open ? true : undefined}
         hidden={!open}
         className={narrow && open ? "expanded" : ""}
         style={{ width: narrow ? undefined : width }}
@@ -76,13 +85,14 @@ export function Sidebar({
           <b>≋</b>
           <span>DayFlow</span>
           <button
+            ref={closeButton}
             className="sidebarToggle"
             aria-label={t("closeSidebar")}
             aria-expanded={true}
             aria-controls="workspace-sidebar"
             onClick={toggle}
           >
-            <SidebarIcon />
+            {narrow ? <MobileIcon name="close" size={19} /> : <SidebarIcon />}
           </button>
         </div>
         {children}

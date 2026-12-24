@@ -53,7 +53,7 @@ Data fields such as `duration` use strings. Tasks may include `position`, an int
 
 Set `DAYFLOW_URL` and `DAYFLOW_ANON_KEY` plus either `DAYFLOW_ACCESS_TOKEN` or `DAYFLOW_EMAIL` and `DAYFLOW_PASSWORD` in the server environment. Cloud configuration takes precedence over `DAYFLOW_LOCAL_URL`.
 
-Supply credentials through your client's environment or secret management. Keep them out of the repository and never use a `service_role` key. MCP transport remains local stdio even when accessing cloud data. A remote HTTP MCP endpoint and OAuth integration are not provided.
+Supply credentials through your client's environment or secret management. Keep them out of the repository and never use a `service_role` key. This client still uses local stdio when accessing cloud data. For the separate hosted OAuth endpoint for ChatGPT, see [DayFlow for ChatGPT](CHATGPT_PLUGIN.md).
 
 ## Connection checks
 

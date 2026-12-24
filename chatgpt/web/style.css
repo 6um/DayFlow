@@ -1,0 +1,140 @@
+:root {
+  font:
+    16px/1.5 "Instrument Sans",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  color: #172f2f;
+  background: #edf5f2;
+  font-synthesis: none;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+.shell {
+  width: min(100% - 32px, 480px);
+  margin: clamp(24px, 10vh, 100px) auto;
+}
+.brand {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.wordmark {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+  font-weight: 720;
+}
+.wordmark img {
+  width: 30px;
+  height: 30px;
+}
+.card {
+  padding: clamp(22px, 6vw, 36px);
+  border: 1px solid #d5e5dd;
+  border-radius: 20px;
+  background: white;
+  box-shadow: 0 12px 40px #193d2d0b;
+}
+h1 {
+  margin: 0;
+  font-size: clamp(26px, 5vw, 32px);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+p {
+  margin: 16px 0 0;
+}
+.intro,
+.help {
+  color: #516765;
+}
+form {
+  display: grid;
+  gap: 14px;
+  margin-top: 22px;
+}
+label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 650;
+}
+input,
+button {
+  font: inherit;
+}
+input {
+  width: 100%;
+  min-height: 43px;
+  padding: 8px 11px;
+  color: inherit;
+  border: 1px solid #afc4bb;
+  border-radius: 8px;
+}
+button {
+  min-height: 40px;
+  padding: 7px 12px;
+  color: inherit;
+  background: #f0f7f3;
+  border: 1px solid #d5e5dd;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 640;
+}
+button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+:focus-visible {
+  outline: 3px solid #447c70;
+  outline-offset: 3px;
+}
+.primary {
+  color: white;
+  background: #215e4e;
+  border-color: #215e4e;
+}
+.link {
+  margin-top: 14px;
+  padding-left: 0;
+  background: none;
+  border-color: transparent;
+  text-decoration: underline;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+.language {
+  font-size: 14px;
+}
+.notice,
+.account {
+  padding: 12px;
+  background: #f0f7f3;
+  border-radius: 8px;
+}
+.account {
+  display: grid;
+  margin-top: 20px;
+  overflow-wrap: anywhere;
+}
+.account span,
+.help {
+  font-size: 14px;
+}
+.help {
+  margin: 0;
+}

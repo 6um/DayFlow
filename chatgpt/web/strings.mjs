@@ -1,0 +1,76 @@
+export const copy = {
+  en: {
+    title: "DayFlow for ChatGPT",
+    about:
+      "Find, schedule, and complete your DayFlow tasks from ChatGPT. Open DayFlow in ChatGPT and choose Connect to sign in to your invited account.",
+    connect: "Connect DayFlow",
+    connectIntro: "Sign in to connect your DayFlow workspace to ChatGPT.",
+    passwordTitle: "Set your DayFlow password",
+    inviteIntro:
+      "Finish setting up the DayFlow account you were invited to use.",
+    setup: "This preview has no authentication provider configured.",
+    startInChatGPT: "Open the DayFlow plugin in ChatGPT and choose Connect.",
+    loading: "Checking your DayFlow account…",
+    email: "Email address",
+    password: "Password",
+    signIn: "Sign in",
+    inviteOnly:
+      "Access is by invitation. Ask the workspace owner for an invitation if you need an account.",
+    account: "DayFlow account",
+    continue: "Continue with this account",
+    permissions:
+      "ChatGPT will be able to read your tasks and calendar, and create, edit, reschedule, or complete your tasks.",
+    allow: "Allow and return to ChatGPT",
+    cancel: "Decline",
+    switchAccount: "Use a different account",
+    newPassword: "New password",
+    confirm: "Confirm password",
+    setPassword: "Set password",
+    passwordSet:
+      "Your password is ready. Return to ChatGPT to connect DayFlow.",
+    badRequest:
+      "This authorization request is invalid or expired. Restart Connect in ChatGPT.",
+    badLogin: "Sign-in failed. Check your email and password.",
+    accountChanged: "The active account changed. Sign in again to continue.",
+    badInvite:
+      "This invitation is invalid or expired. Ask the workspace owner for a new invitation.",
+    mismatch: "The passwords do not match.",
+    badPassword:
+      "The password could not be saved. Check the password requirements and try again.",
+    unavailable: "DayFlow could not complete the request. Try again.",
+  },
+  zh: {
+    title: "在 ChatGPT 中使用 DayFlow",
+    about:
+      "在 ChatGPT 中查找、安排和完成 DayFlow 任务。打开 ChatGPT 中的 DayFlow 插件，点击「连接」，再登录受邀账号。",
+    connect: "连接 DayFlow",
+    connectIntro: "登录后，将你的 DayFlow 工作区连接到 ChatGPT。",
+    passwordTitle: "设置 DayFlow 密码",
+    inviteIntro: "完成受邀 DayFlow 账号的设置。",
+    setup: "此预览尚未配置身份验证服务。",
+    startInChatGPT: "请在 ChatGPT 中打开 DayFlow 插件，然后点击「连接」。",
+    loading: "正在检查 DayFlow 账号…",
+    email: "电子邮箱",
+    password: "密码",
+    signIn: "登录",
+    inviteOnly: "账号仅通过邀请开通。如需账号，请联系工作区所有者。",
+    account: "DayFlow 账号",
+    continue: "使用此账号继续",
+    permissions:
+      "授权后，ChatGPT 可以读取你的任务和日程，以及新建、修改、改期或完成你的任务。",
+    allow: "授权并返回 ChatGPT",
+    cancel: "拒绝授权",
+    switchAccount: "切换账号",
+    newPassword: "新密码",
+    confirm: "确认密码",
+    setPassword: "设置密码",
+    passwordSet: "密码已设置。你可以返回 ChatGPT 连接 DayFlow。",
+    badRequest: "授权请求无效或已过期。请回到 ChatGPT 重新点击「连接」。",
+    badLogin: "登录失败，请检查邮箱和密码。",
+    accountChanged: "当前账号已变化，请重新登录后继续。",
+    badInvite: "邀请无效或已过期，请联系工作区所有者重新发送邀请。",
+    mismatch: "两次输入的密码不一致。",
+    badPassword: "无法保存密码。请检查密码要求后重试。",
+    unavailable: "DayFlow 暂时无法完成请求，请重试。",
+  },
+};

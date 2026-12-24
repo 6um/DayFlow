@@ -6,10 +6,13 @@ import { Timeline, hourHeight } from "./Timeline";
 import { useState, useEffect, useRef } from "react";
 import { day, shift, instant, localTime, fresh, type Row } from "./model";
 import { translator } from "./lang";
+import { calendarRanges } from "./viewOptions";
+import { MobileIcon } from "./MobileIcon";
 type Props = {
   tasks: Row[];
   projects: Row[];
   fixedDate?: string;
+  mobileOptions?: { range: string; forecast: boolean };
   blocks: Row[];
   zone: string;
   lang: string;
@@ -25,6 +28,7 @@ export function Planner({
   tasks,
   projects,
   fixedDate,
+  mobileOptions,
   blocks,
   zone,
   lang,
@@ -38,14 +42,17 @@ export function Planner({
 }: Props) {
   const t = translator(lang),
     today = day(Date.now(), zone);
-  const [date, select] = useState(today),
-    [mode, setMode] = useState(window.innerWidth < 700 ? "agenda" : "week");
-  const [navigation, setNavigation] = useState({ date: today });
-  function navigate(next: string) {
+  const [date, select] = useState(today);
+  const [desktopRange, setDesktopRange] = useState("week");
+  const [desktopForecast, setDesktopForecast] = useState(false);
+  const mode = mobileOptions?.range ?? desktopRange;
+  const forecast = mobileOptions?.forecast ?? desktopForecast;
+  const [navigation, setNavigation] = useState({ date: today, mode });
+  if (navigation.mode !== mode) setNavigation({ date, mode });
+  function navigate(next: string, range = mode) {
     select(next);
-    setNavigation({ date: next });
+    setNavigation({ date: next, mode: range });
   }
-  const [forecast, setForecast] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
   const minuteNow = () => {
     const clock = localTime(new Date().toISOString(), zone).slice(11, 16);
@@ -214,6 +221,14 @@ export function Planner({
       />
     );
   }
+  const dateInput = (
+    <input
+      aria-label={t("planDate")}
+      type="date"
+      value={date}
+      onChange={(e) => e.target.value && navigate(e.target.value)}
+    />
+  );
   return (
     <section className="planner">
       {!fixedDate && (
@@ -238,34 +253,43 @@ export function Planner({
               ›
             </button>
           </div>
-          <input
-            aria-label={t("planDate")}
-            type="date"
-            value={date}
-            onChange={(e) => e.target.value && navigate(e.target.value)}
-          />
-          <select
-            aria-label={t("calendarRange")}
-            value={mode}
-            onChange={(e) => {
-              navigate(date);
-              setMode(e.target.value);
-            }}
-          >
-            {["week", "three", "month", "agenda"].map((v) => (
-              <option value={v} key={v}>
-                {t(v === "week" ? "weekLayout" : v)}
-              </option>
-            ))}
-          </select>
-          <label className="inline">
-            <input
-              type="checkbox"
-              checked={forecast}
-              onChange={(e) => setForecast(e.target.checked)}
-            />
-            {t("forecast")}
-          </label>
+          {mobileOptions ? (
+            <label className="mobileCalendarDate">
+              <span aria-hidden="true">
+                {fmt(date, { month: "short", day: "numeric" })}
+              </span>
+              <MobileIcon name="calendar" size={18} />
+              {dateInput}
+            </label>
+          ) : (
+            dateInput
+          )}
+          {!mobileOptions && (
+            <select
+              aria-label={t("calendarRange")}
+              value={mode}
+              onChange={(e) => {
+                navigate(date, e.target.value);
+                setDesktopRange(e.target.value);
+              }}
+            >
+              {calendarRanges.map((v) => (
+                <option value={v} key={v}>
+                  {t(v === "week" ? "weekLayout" : v)}
+                </option>
+              ))}
+            </select>
+          )}
+          {!mobileOptions && (
+            <label className="inline">
+              <input
+                type="checkbox"
+                checked={forecast}
+                onChange={(e) => setDesktopForecast(e.target.checked)}
+              />
+              {t("forecast")}
+            </label>
+          )}
         </div>
       )}
       <div

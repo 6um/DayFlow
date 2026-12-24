@@ -17,6 +17,7 @@ import {
   priorityFor,
 } from "./workflow";
 import { translator } from "./lang";
+import { MobileIcon } from "./MobileIcon";
 export type Change = { row: Row; archive?: boolean };
 type Props = {
   row: Row;
@@ -220,8 +221,15 @@ export function TaskComposer({
               {row.revision ? "" : t("add") + " · "}# {projectTitle}
               {data.section ? " / " + data.section : ""}
             </small>
-            <button type="button" aria-label={t("cancel")} onClick={close}>
-              ×
+            <button
+              type="button"
+              className="composerClose"
+              aria-label={t("cancel")}
+              onClick={close}
+            >
+              <span className="sheetCloseDisc">
+                <MobileIcon name="close" size={18} />
+              </span>
             </button>
           </div>
           <div className="composerBody">

@@ -2078,18 +2078,6 @@ aside .sideProjectEdit {
   padding: 7px;
 }
 @media (max-width: 800px) {
-  .sidebarReopen.brandMenu {
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    border: 0;
-    border-radius: 10px;
-    background: #153f38;
-  }
-  .brandMenu img {
-    display: block;
-    border-radius: inherit;
-  }
   .shell > aside {
     position: fixed;
     z-index: 21;
@@ -2098,12 +2086,17 @@ aside .sideProjectEdit {
     bottom: 0;
     width: min(300px, 85vw);
     height: 100dvh;
-    padding: 18px 14px;
+    padding: max(18px, env(safe-area-inset-top)) 14px
+      max(18px, env(safe-area-inset-bottom));
+    padding-left: max(14px, env(safe-area-inset-left));
     gap: 9px;
     box-shadow: 8px 0 30px #193e3620;
   }
   .shell > aside.expanded {
-    animation: sidebar-slide-in 200ms ease-out;
+    animation: sidebar-slide-in 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .shell > aside.expanded[data-closing="true"] {
+    animation: sidebar-slide-out 160ms ease-in both;
   }
   .sidebarBackdrop {
     position: fixed;
@@ -2112,6 +2105,10 @@ aside .sideProjectEdit {
     border: 0;
     border-radius: 0;
     background: #17271d44;
+    animation: overlay-fade-in 240ms ease-out both;
+  }
+  .shell:has(aside[data-closing="true"]) > .sidebarBackdrop {
+    animation: overlay-fade-out 160ms ease-in both;
   }
   .shell > aside nav {
     display: grid;
@@ -2127,36 +2124,20 @@ aside .sideProjectEdit {
   .sideProjectEdit {
     opacity: 1 !important;
   }
-  .shell > main {
-    padding-top: 56px;
-  }
-  .toolbar {
-    gap: 6px;
-  }
-  .toolbar > button {
-    font-size: 13px;
-    padding: 8px;
-  }
-  .toolbar input {
-    width: 100px;
-    font-size: 14px;
-  }
-  .toolbar .resultCount {
-    font-size: 12px;
-    margin-left: 0;
-  }
 }
 @keyframes sidebar-slide-in {
   from {
-    transform: translateX(-100%);
+    opacity: 0;
+    transform: translateX(-18px);
   }
   to {
     transform: translateX(0);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .shell > aside.expanded {
-    animation: none;
+@keyframes sidebar-slide-out {
+  to {
+    opacity: 0;
+    transform: translateX(-14px);
   }
 }
 
@@ -2209,16 +2190,6 @@ aside .sideProjectEdit {
   height: 36px;
   font-size: 14px;
 }
-@media (max-width: 800px) {
-  .toolbar input.toolbarSearch {
-    flex: 0 0 120px;
-    width: 120px;
-  }
-  .toolbarControls select {
-    max-width: none;
-  }
-}
-
 /* Show a precise insertion edge while keeping task contents clickable. */
 .taskline[data-task-id] {
   position: relative;
@@ -2268,4 +2239,410 @@ aside .sideProjectEdit {
     width: 28px;
     min-height: 40px;
   }
+}
+
+/* Narrow workspace navigation and display controls. */
+@media (max-width: 800px) {
+  :root {
+    --mobile-bar: calc(62px + env(safe-area-inset-bottom));
+  }
+  .shell > main {
+    padding: max(10px, env(safe-area-inset-top))
+      max(14px, env(safe-area-inset-right)) calc(var(--mobile-bar) + 78px)
+      max(14px, env(safe-area-inset-left));
+  }
+  .heading {
+    align-items: flex-start;
+    min-height: 46px;
+    margin: 0 0 12px;
+  }
+  .heading > div {
+    min-width: 0;
+  }
+  .heading h1 {
+    margin: 0;
+    font-size: 25px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .heading .daySummary {
+    margin: 4px 0 0;
+  }
+  .mobileDisplayTrigger {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-color: #dce7dc;
+    border-radius: 12px;
+    background: #f2f6f0;
+    color: #305b45;
+  }
+  .mobileDisplayTrigger[data-filtered="true"]::after {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 7px;
+    height: 7px;
+    box-shadow: 0 0 0 2px #f2f6f0;
+    border-radius: 50%;
+    background: #2f6f4f;
+    content: "";
+  }
+  .mobileTabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    position: fixed;
+    z-index: 6;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    min-height: var(--mobile-bar);
+    padding: 5px max(8px, env(safe-area-inset-right))
+      calc(5px + env(safe-area-inset-bottom))
+      max(8px, env(safe-area-inset-left));
+    border-top: 1px solid #d5dfd5;
+    background: #f9faf5;
+    overflow: visible;
+  }
+  .mobileTabs button {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 2px;
+    min-height: 48px;
+    padding: 2px;
+    border: 0;
+    background: transparent;
+    color: #526a60;
+    font-size: 12px;
+  }
+  .mobileTabs button[aria-current="page"] {
+    background: #e4eee2;
+    color: #2f6f4f;
+    font-weight: 650;
+  }
+  .fab {
+    display: grid;
+    place-items: center;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: calc(var(--mobile-bar) + 12px);
+  }
+  .fab:hover {
+    background: #265f44;
+  }
+  .shell > .shade {
+    z-index: 22;
+    animation: overlay-fade-in 220ms ease-out both;
+  }
+  .shell > .shade > section {
+    animation: sheet-enter 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .shell > .shade[data-closing="true"] {
+    animation: overlay-fade-out 160ms ease-in both;
+  }
+  .shell > .shade[data-closing="true"] > section {
+    animation: sheet-exit 160ms ease-in both;
+  }
+  .filterSummary {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+    margin: 0 0 8px;
+  }
+  .kanban,
+  .tableWrap,
+  .plannerDays {
+    max-width: 100%;
+    overscroll-behavior-x: contain;
+  }
+  .planner > .tools {
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 8px;
+  }
+  .planner > .tools .stepper {
+    margin-left: auto;
+  }
+  .planner > .tools input[type="date"] {
+    min-width: 0;
+    max-width: 100%;
+    font-size: 16px;
+  }
+  .mobileCalendarDate {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 38px;
+    margin: 0;
+    padding: 6px 9px;
+    border: 1px solid #d5dfd5;
+    border-radius: 8px;
+    background: white;
+    color: #305b45;
+    font-size: 14px;
+  }
+  .planner > .tools .mobileCalendarDate input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .mobileCalendarDate:has(input:focus-visible) {
+    outline: 2px solid #5b8c6b;
+    outline-offset: 2px;
+  }
+  .mobileCalendarDate input::-webkit-calendar-picker-indicator {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+  }
+}
+
+html:has(.mobileSheet[open]),
+html:has(.sidebarBackdrop) {
+  overflow: hidden;
+}
+.mobileSheet {
+  position: fixed;
+  inset: auto 0 var(--sheet-bottom, 0) 0;
+  width: min(100%, 560px);
+  max-width: none;
+  max-height: calc(var(--sheet-height, 100dvh) - 16px);
+  margin: 0 auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #d7e3d8;
+  border-bottom: 0;
+  border-radius: 18px 18px 0 0;
+  background: #f9faf5;
+  color: #193e36;
+}
+.mobileSheet[open] {
+  display: flex;
+  flex-direction: column;
+  animation: sheet-enter 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.mobileSheet[open][data-closing="true"] {
+  animation: sheet-exit 160ms ease-in both;
+}
+.mobileSheet.expandedSheet {
+  height: min(48rem, calc(var(--sheet-height, 100dvh) - 24px));
+}
+.mobileSheet::backdrop {
+  background: #17271d66;
+  animation: overlay-fade-in 240ms ease-out both;
+}
+.mobileSheet[data-closing="true"]::backdrop {
+  animation: overlay-fade-out 160ms ease-in both;
+}
+@keyframes sheet-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes sheet-exit {
+  to {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes overlay-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes overlay-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobileSheet[open],
+  .mobileSheet[open][data-closing="true"],
+  .mobileSheet::backdrop,
+  .mobileSheet[data-closing="true"]::backdrop,
+  .mobileSheet .mobileCaptureBody,
+  .shell > aside.expanded,
+  .shell > aside.expanded[data-closing="true"],
+  .shell > .sidebarBackdrop,
+  .shell:has(aside[data-closing="true"]) > .sidebarBackdrop,
+  .shell > .shade,
+  .shell > .shade[data-closing="true"],
+  .shell > .shade > section,
+  .shell > .shade[data-closing="true"] > section {
+    animation: none;
+  }
+}
+.sheetFrame,
+.mobileDisplayForm {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.sheetHeading,
+.sheetActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+}
+.sheetHeading {
+  border-bottom: 1px solid #e1e9df;
+}
+.sheetHeading h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.sheetClose,
+.composer .dialoghead .composerClose {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #42604e;
+}
+.sheetCloseDisc {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #e8eee6;
+}
+.sheetClose:hover .sheetCloseDisc,
+.composerClose:hover .sheetCloseDisc {
+  background: #dce8dc;
+}
+.sheetBody {
+  flex: 1;
+  min-height: 0;
+  padding: 14px 16px max(14px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.sheetActions {
+  justify-content: flex-end;
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+  border-top: 1px solid #e1e9df;
+}
+.sheetActions button,
+.sheetBody button {
+  min-height: 44px;
+}
+.sheetBody fieldset {
+  min-width: 0;
+  margin: 0 0 15px;
+  padding: 0 10px;
+  border: 1px solid #dfe7dc;
+  border-radius: 10px;
+  background: white;
+}
+.sheetBody legend {
+  padding: 0 5px;
+  color: #526a60;
+  font-weight: 650;
+}
+.mobileLayouts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 7px 0 10px;
+}
+.mobileLayouts button {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 6px 2px;
+  border-color: transparent;
+  font-size: 13px;
+}
+.mobileLayouts button[aria-pressed="true"] {
+  border-color: #9ab9a4;
+  background: #e4eee2;
+  color: #2f6f4f;
+  font-weight: 650;
+}
+.mobileSetting {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 50px;
+  margin: 0;
+  padding: 4px 0;
+  color: inherit;
+  font-size: 15px;
+}
+.mobileSetting + .mobileSetting {
+  border-top: 1px solid #e9eee7;
+}
+.mobileSetting select,
+.mobileSetting input:not([type="checkbox"]),
+.sheetBody .capture input,
+.sheetBody .capture select {
+  width: 100%;
+  max-width: none;
+  min-height: 44px;
+  font-size: 16px;
+}
+.mobileToggle {
+  display: flex;
+  justify-content: space-between;
+}
+.mobileToggle input {
+  width: 20px;
+  height: 20px;
+  accent-color: #2f6f4f;
+}
+.sheetFilterActions,
+.mobileAddActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-block: 8px 12px;
+}
+.mobileAddActions {
+  flex-direction: column;
+}
+.mobileAddActions button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+.mobileAddActions svg {
+  flex: none;
+  color: #35654d;
+}
+.sheetBody .capture {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin: 0;
+}
+.sheetBody .captureBody {
+  grid-column: 1 / -1;
+}
+.mobileCaptureBody {
+  animation: overlay-fade-in 180ms ease-out both;
 }

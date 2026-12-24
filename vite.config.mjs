@@ -1,11 +1,20 @@
 import { defineConfig, loadEnv } from "vite";
 import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { openLocalDatabase } from "./server/local-database.mjs";
 
 export default defineConfig(({ mode }) => {
   let workspace;
   let stopOnInterrupt;
   return {
+    build: {
+      rollupOptions: {
+        input: [
+          fileURLToPath(new URL("./index.html", import.meta.url)),
+          fileURLToPath(new URL("./chatgpt/web/index.html", import.meta.url)),
+        ],
+      },
+    },
     server: { strictPort: true },
     plugins: [
       {

@@ -57,9 +57,13 @@ Use `#ProjectName` for an existing project with a single-word name, or select a 
 
 Create projects and sections, then use the task editor for subtasks, dates, priorities, recurrence, reminders, and work sessions. In list or board layouts grouped by section, drag a task above or below a sibling in the same project and section to reorder it. On phones, drag the grip beside the task; a focused grip also supports Up/Down keys. A successful move switches the current view to Manual order. The order is saved with task data, survives reloads, and can be undone; select Manual order in other views or browsers to use it. Moving a parent keeps its children together. Choose Time & priority, Title, Priority, or Due date whenever you want automatic sorting instead. Click a task title or any non-button cell in the table to open its editor. When choosing a start time, selecting the minute closes the picker; you can also use Done, Escape, or click outside. Times can be typed directly as `HH:mm`.
 
-Collapse the sidebar with its top button and reopen it from the icon in the upper-left corner. On desktop, drag its right edge to resize it, or focus the divider and use the arrow keys. Its width and open state are remembered in the current browser. On mobile, tap the DayFlow logo in the upper-left corner to slide the sidebar in from the left, over the page. Tap the backdrop or the close button to dismiss it; navigating also closes it. The slide animation respects reduced-motion preferences.
+On desktop, collapse the sidebar with its top button and reopen it from the icon in the upper-left corner. Drag its right edge to resize it, or focus the divider and use the arrow keys. Its width and open state are remembered in the current browser.
 
-Project color dots match calendar colors. Use the pencil beside a project in the sidebar, or Edit on its card in Projects, to change project details and color. Archive and restore projects from Projects. Project task pages keep the focus on tasks. Filters, sorting, grouping, Save view, task count, and search are visible by default in one row, with search on the right. On narrow screens, swipe horizontally through the filter controls while search stays visible. Each view remembers its layout, sorting, and grouping in the current browser. Leaf-task progress remains available through the CLI and MCP.
+Project color dots match calendar colors. Use the pencil beside a project in the sidebar, or Edit on its card in Projects, to change project details and color. Archive and restore projects from Projects. On desktop, filters, sorting, grouping, Save view, task count, and search are available in the toolbar. Each view remembers its layout, sorting, and grouping in the current browser. Leaf-task progress is available through the CLI and MCP.
+
+At widths of 800 CSS pixels or less, use **Inbox**, **Today**, **Calendar**, and **Browse** in the bottom bar. Browse opens the sidebar for projects, other views, and settings. Tap **Display** at the top right to choose List, Board, Calendar, or Table, set sorting and filters, or search. Tap **Apply** to update the view. List and Board also offer grouping. The Projects overview uses Display to show archived projects. Narrow layouts remember their settings separately from desktop layouts in the current browser. Use **+** for creation, including **Quick capture** on Today and Inbox. In calendar layouts, Display contains the range and future-occurrence options where applicable, while date navigation stays above the calendar.
+
+The language button shows the current interface language. The date in the mobile calendar toolbar follows that choice. Mobile panels and dialogs follow the device's reduced motion preference.
 
 Use Today for current and overdue work, Upcoming for future dated tasks, and the calendar for time planning. A task can have multiple work sessions. On desktop, drag an unscheduled task into the week or three-day grid; drag a block to reschedule it or its bottom edge to adjust duration. On mobile, open a task to edit its work sessions.
 
@@ -128,6 +132,8 @@ Backups include active records and preferences, but exclude change history and a
 DayFlow provides 10 structured tools for querying, creating, updating, completing, archiving, and undoing workspace changes. The MCP server uses the same business logic and revision checks as the CLI.
 
 See [MCP setup and tool reference](docs/MCP.md) for client configuration, cloud access, and tool behavior.
+
+For the invitation-only ChatGPT web integration, see [DayFlow for ChatGPT](docs/CHATGPT_PLUGIN.md). The hosted MCP service requires a separate deployment and OAuth configuration.
 
 ## Build and test
 

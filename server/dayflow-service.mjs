@@ -1,7 +1,11 @@
 import { readFile } from "node:fs/promises";
 import { createClient } from "@supabase/supabase-js";
-import { completion, quickParse } from "../src/workflow.ts";
-import { day, instant } from "../src/model.ts";
+import { completion } from "../src/workflow.ts";
+import {
+  agendaBlocks,
+  quickTask,
+  workspaceZone,
+} from "./workspace-operations.mjs";
 
 // Shared CLI/MCP entry point. All writes retain database revision checks.
 export async function executeDayflow(cmd, args = [], env = process.env) {
@@ -48,8 +52,7 @@ export async function executeDayflow(cmd, args = [], env = process.env) {
         ? await new Response(process.stdin).text()
         : await readFile(path, "utf8"),
     );
-  const zone =
-    active.find((r) => r.data.kind === "pref")?.data.zone || "Europe/Berlin";
+  const zone = workspaceZone(active);
   let result;
   switch (cmd) {
     case "list":
@@ -63,37 +66,12 @@ export async function executeDayflow(cmd, args = [], env = process.env) {
       );
       break;
     case "quick": {
-      const parsed = quickParse(
+      const ops = quickTask(
         args.join(" "),
-        day(Date.now(), zone),
+        zone,
         active.filter((r) => r.data.kind === "project"),
       );
-      const id = crypto.randomUUID(),
-        data = {
-          kind: "task",
-          title: parsed.title,
-          status: "todo",
-          priority: "low",
-          ...parsed.fields,
-        };
-      const ops = [{ id, expected: 0, data }];
-      if (parsed.clock) {
-        const start = instant(data.planDate + "T" + parsed.clock, zone);
-        ops.push({
-          id: crypto.randomUUID(),
-          expected: 0,
-          data: {
-            kind: "block",
-            title: "",
-            task: id,
-            start,
-            end: new Date(
-              Date.parse(start) + Number(data.duration || 30) * 60000,
-            ).toISOString(),
-          },
-        });
-      }
-      result = { id, change: await write(ops) };
+      result = { id: ops[0].id, change: await write(ops) };
       break;
     }
     case "complete": {
@@ -143,22 +121,9 @@ export async function executeDayflow(cmd, args = [], env = process.env) {
           };
         });
       break;
-    case "agenda": {
-      const fmt = new Intl.DateTimeFormat("sv-SE", {
-        timeZone:
-          active.find((r) => r.data.kind === "pref")?.data.zone ||
-          "Europe/Berlin",
-      });
-      result = active
-        .filter(
-          (r) =>
-            r.data.kind === "block" &&
-            fmt.format(new Date(r.data.start)) <= args[0] &&
-            fmt.format(Date.parse(r.data.end) - 1) >= args[0],
-        )
-        .sort((a, b) => a.data.start.localeCompare(b.data.start));
+    case "agenda":
+      result = agendaBlocks(active, args[0], zone);
       break;
-    }
     case "idea":
     case "create": {
       const data =

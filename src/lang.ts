@@ -56,6 +56,13 @@ const pairs = {
   captureType: ["记录类型", "Capture type"],
   titleRequired: ["请填写任务名称", "Enter a task name"],
   viewOptions: ["筛选与显示", "Filter & display"],
+  displayOptions: ["显示", "Display"],
+  applyDisplay: ["应用", "Apply"],
+  sortAndGroup: ["排序与分组", "Sort & group"],
+  filterTasks: ["筛选", "Filters"],
+  browse: ["浏览", "Browse"],
+  mobileNavigation: ["底部导航", "Bottom navigation"],
+  createMenu: ["添加", "Add"],
   taskCount: ["项任务", "tasks"],
   filteredResults: ["正在显示筛选结果", "Showing filtered results"],
   clearFilters: ["清除筛选", "Clear filters"],
@@ -160,6 +167,8 @@ const pairs = {
   tag: ["标签", "Tag"],
   newBlock: ["安排时间", "Plan time"],
   language: ["界面语言", "Interface language"],
+  languageLabel: ["语言 · 简体中文", "Language · English"],
+  switchLanguage: ["切换界面语言", "Switch interface language"],
   search: ["搜索任务", "Search tasks"],
   week: ["本周", "This week"],
   loading: ["正在载入…", "Loading…"],
@@ -256,3 +265,7 @@ void i18next.init({
 });
 export const translator = (lang: string) => (key: string) =>
   i18next.getFixedT(lang)(key);
+
+export function interfaceLanguage(locale: string) {
+  return /^zh(?:[-_]|$)/i.test(locale) ? "zh" : "en";
+}
