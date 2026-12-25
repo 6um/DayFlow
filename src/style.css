@@ -1,12 +1,27 @@
 :root {
+  --canvas: light-dark(white, #151918);
+  --surface: light-dark(white, #232b28);
+  --night-ink: #e0e7e3;
+  --night-muted: #acbab3;
+  --night-accent: #8ed6af;
+  --night-panel: #1c2220;
+  --night-hover: #2c3732;
+  --night-selected: #254537;
+  --night-line: #333e39;
+  --night-border: #48584f;
+  --night-red: #ff9288;
+  --night-amber: #ffc074;
+  --night-blue: #8ebcff;
+  --night-warning: #463420;
+  --night-error: #452725;
+  background: var(--canvas);
+  color: light-dark(#292c2c, var(--night-ink));
   font-family:
     Inter,
     -apple-system,
     BlinkMacSystemFont,
     "PingFang SC",
     sans-serif;
-  color: #193e36;
-  background: #f5f5ef;
   font-size: 15px;
 }
 * {
@@ -18,15 +33,19 @@ select {
   font: inherit;
   color: inherit;
 }
+::placeholder {
+  color: light-dark(#697469, #9aa9a1);
+  opacity: 1;
+}
 button {
   cursor: pointer;
-  border: 1px solid #d5dfd5;
-  background: #fff;
+  border: 1px solid light-dark(#d5dfd5, var(--night-border));
+  background: var(--surface);
   border-radius: 8px;
   padding: 8px 12px;
 }
 button:hover {
-  background: #e8eee6;
+  background: light-dark(#e8eee6, var(--night-hover));
 }
 button:disabled {
   opacity: 0.55;
@@ -35,8 +54,8 @@ button:disabled {
 input,
 select {
   min-width: 0;
-  border: 1px solid #cdd8ce;
-  background: white;
+  border: 1px solid light-dark(#cdd8ce, var(--night-border));
+  background: var(--surface);
   padding: 9px;
   border-radius: 7px;
 }
@@ -125,10 +144,17 @@ header,
 .dialoghead {
   justify-content: space-between;
 }
+header > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex-shrink: 0;
+}
 header {
-  border-bottom: 1px solid #d5ddd1;
+  border-bottom: 1px solid light-dark(#d5ddd1, var(--night-line));
   padding-bottom: 16px;
-  color: #526a60;
+  color: light-dark(#526a60, var(--night-muted));
   font-size: 13px;
 }
 .heading {
@@ -151,7 +177,7 @@ h2 {
 }
 small {
   font-size: 12px;
-  color: #607568;
+  color: light-dark(#607568, var(--night-muted));
 }
 .primary {
   background: #235747;
@@ -164,8 +190,8 @@ small {
 .capture,
 article,
 .projectCard {
-  background: #fff;
-  border: 1px solid #dbe1d7;
+  background: var(--surface);
+  border: 1px solid light-dark(#dbe1d7, var(--night-line));
   border-radius: 14px;
   padding: 20px;
 }
@@ -195,7 +221,7 @@ article,
   margin: 20px 0;
 }
 .stats article:first-child {
-  background: #e7efc9;
+  background: light-dark(#e7efc9, var(--night-selected));
 }
 .stats b {
   display: block;
@@ -221,7 +247,7 @@ article,
 }
 .taskline {
   padding: 10px 0;
-  border-bottom: 1px solid #ebeee8;
+  border-bottom: 1px solid light-dark(#ebeee8, var(--night-line));
 }
 .taskline:last-child {
   border: 0;
@@ -240,13 +266,13 @@ strong {
   display: block;
 }
 .pill {
-  background: #ecf0e8;
+  background: light-dark(#ecf0e8, var(--night-hover));
   padding: 4px 7px;
   border-radius: 7px;
   font-size: 11px;
 }
 .high {
-  background: #f6dfc8;
+  background: light-dark(#f6dfc8, var(--night-warning));
 }
 .check {
   width: 18px;
@@ -256,14 +282,14 @@ strong {
   flex: none;
 }
 .checked {
-  background: #d4e9b7;
+  background: light-dark(#d4e9b7, var(--night-selected));
 }
 .slot {
   display: block;
   width: 100%;
   margin: 8px 0;
   text-align: left;
-  background: #e3eddf;
+  background: light-dark(#e3eddf, var(--night-selected));
   border-left: 3px solid #64855c;
 }
 .week {
@@ -306,7 +332,7 @@ progress {
 .shade section,
 .login {
   width: min(100%, 460px);
-  background: #fff;
+  background: var(--surface);
   padding: 22px;
   border-radius: 16px;
   max-height: 94dvh;
@@ -330,7 +356,7 @@ label select {
   margin-top: 18px;
 }
 .danger {
-  color: #943c36;
+  color: light-dark(#943c36, var(--night-red));
   margin-right: auto;
 }
 .login {
@@ -341,7 +367,7 @@ label select {
   margin-right: 16px;
 }
 [role="alert"] {
-  background: #f5e0cf;
+  background: light-dark(#f5e0cf, var(--night-warning));
   padding: 10px;
 }
 .saved {
@@ -416,24 +442,20 @@ label select {
   }
 }
 /* Task workspace */
-:root {
-  background: #fff;
-  color: #292c2c;
-}
 aside {
-  background: #f8f7f4;
-  color: #383d37;
-  border-right: 1px solid #e8e7e3;
+  background: light-dark(#f8f7f4, var(--night-panel));
+  color: light-dark(#383d37, var(--night-ink));
+  border-right: 1px solid light-dark(#e8e7e3, var(--night-line));
   padding: 22px 14px;
   gap: 9px;
 }
 aside small {
-  color: #697067;
+  color: light-dark(#697067, var(--night-muted));
 }
 aside button:hover,
 aside button.sel {
-  background: #e8eee5;
-  color: #275542;
+  background: light-dark(#e8eee5, var(--night-selected));
+  color: light-dark(#275542, var(--night-accent));
 }
 .brand {
   margin-bottom: 16px;
@@ -484,11 +506,11 @@ main {
   min-width: 0;
 }
 .item {
-  color: #303730;
+  color: light-dark(#303730, var(--night-ink));
 }
 .scheduleText,
 .parsed {
-  color: #337457;
+  color: light-dark(#337457, var(--night-accent));
 }
 .item strong {
   font-weight: 560;
@@ -501,7 +523,7 @@ main {
 .sectionForm button {
   border: 0;
   background: transparent;
-  color: #537b60;
+  color: light-dark(#537b60, var(--night-accent));
 }
 .addInline {
   display: block;
@@ -527,11 +549,11 @@ main {
 }
 .kanban article {
   flex: 0 0 min(295px, 85vw);
-  background: #f6f7f4;
+  background: light-dark(#f6f7f4, var(--night-panel));
 }
 .kanban .taskline {
-  background: white;
-  border: 1px solid #e5e8df;
+  background: var(--surface);
+  border: 1px solid light-dark(#e5e8df, var(--night-line));
   padding: 10px;
   border-radius: 8px;
   margin: 8px 0;
@@ -547,7 +569,7 @@ main {
 .tableWrap td,
 .tableWrap th {
   padding: 10px;
-  border-bottom: 1px solid #eceee8;
+  border-bottom: 1px solid light-dark(#eceee8, var(--night-line));
   white-space: nowrap;
 }
 .tableWrap td button {
@@ -575,7 +597,7 @@ main {
 .composer textarea {
   width: 100%;
   border: 0;
-  border-bottom: 1px solid #e2e4dc;
+  border-bottom: 1px solid light-dark(#e2e4dc, var(--night-line));
   font: inherit;
   min-height: 42px;
   padding: 8px 0;
@@ -584,7 +606,7 @@ main {
 .composer summary {
   cursor: pointer;
   padding: 9px 0;
-  color: #516d58;
+  color: light-dark(#516d58, var(--night-accent));
 }
 .formgrid {
   display: grid;
@@ -611,8 +633,8 @@ main {
 .plannerDays {
   display: grid;
   gap: 1px;
-  background: #e5e8e1;
-  border: 1px solid #e5e8e1;
+  background: light-dark(#e5e8e1, var(--night-line));
+  border: 1px solid light-dark(#e5e8e1, var(--night-line));
   border-radius: 10px;
   overflow: auto;
   margin-bottom: 14px;
@@ -630,7 +652,7 @@ main {
   border: 0;
   border-radius: 0;
   padding: 4px;
-  background: white;
+  background: var(--canvas);
 }
 .plannerDays.month article {
   min-height: 94px;
@@ -644,7 +666,7 @@ main {
   justify-content: space-between;
   position: sticky;
   top: 0;
-  background: white;
+  background: var(--canvas);
   z-index: 2;
   font-size: 12px;
   min-height: 32px;
@@ -656,15 +678,15 @@ main {
   background: transparent;
 }
 .currentDay .dayhead {
-  color: #26704d;
+  color: light-dark(#26704d, var(--night-accent));
 }
 .hour {
   min-height: 36px;
-  border-top: 1px solid #edf0ea;
+  border-top: 1px solid light-dark(#edf0ea, var(--night-line));
 }
 .hourAdd {
   font-size: 10px;
-  color: #7e877e;
+  color: light-dark(#7e877e, var(--night-muted));
   text-align: left;
   width: 100%;
 }
@@ -674,7 +696,7 @@ main {
   margin: 3px 0;
 }
 .deadlineChip {
-  background: #fff2df;
+  background: light-dark(#fff2df, var(--night-warning));
   border-color: #cf9253;
 }
 .plannerDays .slot small {
@@ -728,9 +750,9 @@ main {
   left: 0;
   width: 100%;
   border: 0;
-  border-top: 1px solid #e5eae1;
-  color: #7c877e;
-  background: white;
+  border-top: 1px solid light-dark(#e5eae1, var(--night-line));
+  color: light-dark(#7c877e, var(--night-muted));
+  background: var(--canvas);
   border-radius: 0;
   font-size: 10px;
   display: flex;
@@ -763,7 +785,7 @@ main {
   touch-action: none;
   line-height: 8px;
   font-size: 10px;
-  color: #387250;
+  color: light-dark(#387250, var(--night-accent));
   background: transparent;
 }
 .allDayBand {
@@ -783,14 +805,14 @@ main {
   z-index: 3;
 }
 .timeCell:hover {
-  background: #f1f5ed;
+  background: light-dark(#f1f5ed, var(--night-hover));
 }
 .forecast {
   border: 1px dashed #91ab96;
-  background: #f4f8f3;
+  background: light-dark(#f4f8f3, var(--night-hover));
 }
 .reminders {
-  background: #faf2d9;
+  background: light-dark(#faf2d9, var(--night-warning));
   border-radius: 8px;
   padding: 12px;
   margin-top: 12px;
@@ -814,9 +836,9 @@ main {
   margin: 0 0 16px;
 }
 .projectLayouts [aria-pressed="true"] {
-  background: #dceee3;
+  background: light-dark(#dceee3, var(--night-selected));
   border-color: #81ab91;
-  color: #224f37;
+  color: light-dark(#224f37, var(--night-accent));
   font-weight: 650;
 }
 .sectionManager {
@@ -850,7 +872,7 @@ main {
 }
 .kanban article.dropTarget,
 .taskGroups article.dropTarget {
-  background: #e6f4eb;
+  background: light-dark(#e6f4eb, var(--night-selected));
   box-shadow: inset 0 0 0 2px #448562;
 }
 .dropHint {
@@ -858,7 +880,7 @@ main {
   margin-top: 8px;
   border: 2px dashed #448562;
   border-radius: 6px;
-  color: #295c43;
+  color: light-dark(#295c43, var(--night-accent));
   font-size: 13px;
   pointer-events: none;
 }
@@ -870,11 +892,11 @@ main {
 }
 @keyframes dayflow-land {
   0% {
-    background: #b8e3cb;
+    background: light-dark(#b8e3cb, #37664e);
     transform: translateY(-8px) scale(0.97);
   }
   55% {
-    background: #e0f2e7;
+    background: light-dark(#e0f2e7, var(--night-selected));
     transform: translateY(2px);
   }
   100% {
@@ -894,7 +916,7 @@ main {
   background-color: color-mix(
     in srgb,
     var(--calendar-project-color) 15%,
-    white
+    var(--canvas)
   );
   border-color: var(--calendar-project-color);
 }
@@ -915,7 +937,7 @@ input:focus-visible,
 select:focus-visible,
 summary:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid #337457;
+  outline: 2px solid light-dark(#337457, var(--night-accent));
   outline-offset: 3px;
 }
 [hidden] {
@@ -931,19 +953,19 @@ nav button,
 nav .navCount {
   margin-left: auto;
   font-size: 12px;
-  color: #6a776b;
+  color: light-dark(#6a776b, var(--night-muted));
 }
 aside .sideAdd {
-  color: #286348;
+  color: light-dark(#286348, var(--night-accent));
   font-weight: 650;
 }
 kbd {
   margin-left: auto;
-  border: 1px solid #dce1d7;
+  border: 1px solid light-dark(#dce1d7, var(--night-line));
   border-radius: 4px;
   padding: 0 4px;
   font: 11px inherit;
-  color: #697067;
+  color: light-dark(#697067, var(--night-muted));
 }
 .toolbar {
   display: flex;
@@ -956,20 +978,20 @@ kbd {
   flex: 1;
   max-width: 320px;
   min-width: 150px;
-  background: #fafbf8;
+  background: light-dark(#fafbf8, var(--night-panel));
 }
 .toolbar button {
-  background: #fafbf8;
+  background: light-dark(#fafbf8, var(--night-panel));
 }
 .resultCount {
-  color: #697469;
+  color: light-dark(#697469, var(--night-muted));
   font-size: 12px;
   margin-left: auto;
 }
 .optionsPanel {
   padding: 14px;
-  background: #f7f8f5;
-  border: 1px solid #e3e8de;
+  background: light-dark(#f7f8f5, var(--night-panel));
+  border: 1px solid light-dark(#e3e8de, var(--night-line));
   border-radius: 10px;
   align-items: center;
 }
@@ -977,21 +999,21 @@ kbd {
   display: flex;
   gap: 12px;
   align-items: center;
-  color: #627360;
+  color: light-dark(#627360, var(--night-muted));
   font-size: 13px;
 }
 .filterSummary button {
   border: 0;
-  color: #286348;
+  color: light-dark(#286348, var(--night-accent));
   padding: 5px;
 }
 .viewIntro {
-  color: #64715f;
+  color: light-dark(#64715f, var(--night-muted));
   font-size: 13px;
   margin: 16px 0 8px;
 }
 .capture {
-  border-color: #d6dfd1;
+  border-color: light-dark(#d6dfd1, var(--night-border));
   box-shadow: 0 2px 8px #243e2610;
   gap: 8px;
 }
@@ -1008,11 +1030,11 @@ kbd {
   display: block;
   padding: 2px 7px 6px;
   overflow-wrap: anywhere;
-  color: #337457;
+  color: light-dark(#337457, var(--night-accent));
 }
 .capture select {
   border: 0;
-  background: #f5f7f1;
+  background: light-dark(#f5f7f1, var(--night-panel));
 }
 .emptyState {
   text-align: center;
@@ -1027,8 +1049,8 @@ kbd {
   height: 64px;
   margin: 0 auto 20px;
   border-radius: 22px;
-  background: #eef3e7;
-  color: #53754d;
+  background: light-dark(#eef3e7, var(--night-hover));
+  color: light-dark(#53754d, var(--night-accent));
   font-size: 30px;
 }
 .emptyState h2 {
@@ -1036,7 +1058,7 @@ kbd {
   font-weight: 600;
 }
 .emptyState p {
-  color: #6b7666;
+  color: light-dark(#6b7666, var(--night-muted));
   line-height: 1.7;
   font-size: 14px;
   margin: 10px 0 20px;
@@ -1051,9 +1073,9 @@ kbd {
   gap: 12px;
   max-width: calc(100vw - 32px);
   padding: 10px 14px;
-  border: 1px solid #d4dfcc;
+  border: 1px solid light-dark(#d4dfcc, var(--night-line));
   border-radius: 12px;
-  background: #f1f7ec;
+  background: light-dark(#f1f7ec, var(--night-hover));
   box-shadow: 0 6px 28px #20352426;
   font-size: 13px;
 }
@@ -1061,22 +1083,22 @@ kbd {
   background: transparent;
   padding: 4px 7px;
   border: 0;
-  color: #245c3b;
+  color: light-dark(#245c3b, var(--night-accent));
 }
 .check.p1 {
   border-color: #c25346;
-  background: #fcf0ed;
+  background: light-dark(#fcf0ed, var(--night-error));
 }
 .check.p2 {
   border-color: #c38330;
-  background: #fcf5e9;
+  background: light-dark(#fcf5e9, var(--night-warning));
 }
 .check.p3 {
   border-color: #59846b;
 }
 .completedTask .item strong {
   text-decoration: line-through;
-  color: #7a8376;
+  color: light-dark(#7a8376, var(--night-muted));
 }
 .check.checked {
   background: #38764e;
@@ -1085,11 +1107,11 @@ kbd {
 }
 .ideaList {
   margin: 16px 0;
-  background: #fafbf7;
+  background: light-dark(#fafbf7, var(--night-panel));
 }
 .ideaList h2 {
   font-size: 14px;
-  color: #697661;
+  color: light-dark(#697661, var(--night-muted));
 }
 @media (min-width: 1100px) {
   .shell {
@@ -1170,7 +1192,7 @@ kbd {
   border: 0;
   padding: 9px 0;
   background: transparent;
-  color: #337457;
+  color: light-dark(#337457, var(--night-accent));
   font-size: 13px;
 }
 @media (max-width: 800px) {
@@ -1213,10 +1235,10 @@ kbd {
 .completedTask .calendarTaskContent strong,
 .completedTask .taskTitleButton {
   text-decoration: line-through;
-  color: #727b72;
+  color: light-dark(#727b72, var(--night-muted));
 }
 .completedTask .calendarTaskContent small {
-  color: #727b72;
+  color: light-dark(#727b72, var(--night-muted));
 }
 .calendarTaskCard.completedTask {
   filter: saturate(0.45);
@@ -1282,20 +1304,20 @@ kbd {
 .composer input,
 .composer select,
 .composer textarea {
-  border: 1px solid #cdd8ce;
+  border: 1px solid light-dark(#cdd8ce, var(--night-border));
   border-radius: 7px;
-  background: #fff;
+  background: var(--surface);
   padding: 9px 10px;
   outline: none;
   box-shadow: none;
 }
 .composer .taskTitle {
-  border: 1px solid #cdd8ce;
+  border: 1px solid light-dark(#cdd8ce, var(--night-border));
   border-radius: 7px;
   padding: 10px;
 }
 .composer textarea {
-  border: 1px solid #cdd8ce;
+  border: 1px solid light-dark(#cdd8ce, var(--night-border));
   border-radius: 7px;
   padding: 9px 10px;
   margin-top: 10px;
@@ -1304,13 +1326,13 @@ kbd {
 .composer input:focus,
 .composer select:focus,
 .composer textarea:focus {
-  border-color: #337457;
+  border-color: light-dark(#337457, var(--night-accent));
   box-shadow: 0 0 0 2px #33745720;
   outline: none;
 }
 .shade .composer {
   scrollbar-width: thin;
-  scrollbar-color: #c8d1c6 transparent;
+  scrollbar-color: light-dark(#c8d1c6, var(--night-border)) transparent;
 }
 /* Task priorities and daily planning controls. */
 /* Priority lives on the completion ring itself (P1 red, P2 orange, P3 blue, P4 neutral). */
@@ -1318,19 +1340,19 @@ kbd {
   border-width: 2px;
 }
 .check.p1 {
-  border-color: #d1453b;
-  background: #fdf0ef;
-  color: #d1453b;
+  border-color: light-dark(#d1453b, var(--night-red));
+  background: light-dark(#fdf0ef, var(--night-error));
+  color: light-dark(#d1453b, var(--night-red));
 }
 .check.p2 {
-  border-color: #eb8909;
-  background: #fef6ec;
-  color: #eb8909;
+  border-color: light-dark(#eb8909, var(--night-amber));
+  background: light-dark(#fef6ec, var(--night-warning));
+  color: light-dark(#eb8909, var(--night-amber));
 }
 .check.p3 {
-  border-color: #246fe0;
-  background: #eef4fd;
-  color: #246fe0;
+  border-color: light-dark(#246fe0, var(--night-blue));
+  background: light-dark(#eef4fd, #203450);
+  color: light-dark(#246fe0, var(--night-blue));
 }
 .check.p4 {
   border-color: #9aa59b;
@@ -1344,13 +1366,13 @@ kbd {
   color: white;
 }
 .overdueText {
-  color: #c0392b;
+  color: light-dark(#c0392b, var(--night-red));
 }
 .daySummary {
   display: flex;
   gap: 16px;
   margin: 6px 0 0;
-  color: #5b6c5f;
+  color: light-dark(#5b6c5f, var(--night-muted));
   font-size: 13px;
 }
 .taskGroups article,
@@ -1363,7 +1385,7 @@ kbd {
   right: 0;
   border: 0;
   background: transparent;
-  color: #c0392b;
+  color: light-dark(#c0392b, var(--night-red));
   font-size: 13px;
   padding: 4px 6px;
 }
@@ -1372,7 +1394,7 @@ kbd {
   right: 8px;
 }
 .groupAction:hover {
-  background: #fbeceb;
+  background: light-dark(#fbeceb, var(--night-error));
 }
 /* Segmented layout switcher shared by every task view. */
 .projectLayouts {
@@ -1380,7 +1402,7 @@ kbd {
   gap: 2px;
   padding: 3px;
   border-radius: 10px;
-  background: #e9eee6;
+  background: light-dark(#e9eee6, var(--night-hover));
 }
 .projectLayouts button {
   border: 0;
@@ -1390,7 +1412,7 @@ kbd {
   font-size: 13px;
 }
 .projectLayouts [aria-pressed="true"] {
-  background: #fff;
+  background: var(--surface);
   box-shadow: 0 1px 3px #1d3b2c26;
   border: 0;
 }
@@ -1429,27 +1451,27 @@ kbd {
   align-items: center;
   gap: 4px;
   padding: 2px 8px;
-  border: 1px solid #d5dfd5;
+  border: 1px solid light-dark(#d5dfd5, var(--night-border));
   border-radius: 6px;
-  background: #fff;
+  background: var(--surface);
   font-size: 12px;
-  color: #355847;
+  color: light-dark(#355847, var(--night-accent));
 }
 .chip.p1 {
-  color: #d1453b;
-  border-color: #f0c4c0;
+  color: light-dark(#d1453b, var(--night-red));
+  border-color: light-dark(#f0c4c0, #884942);
 }
 .chip.p2 {
-  color: #b96c06;
-  border-color: #f4d6ad;
+  color: light-dark(#b96c06, var(--night-amber));
+  border-color: light-dark(#f4d6ad, #825d33);
 }
 .chip.p3 {
-  color: #246fe0;
-  border-color: #bcd3f5;
+  color: light-dark(#246fe0, var(--night-blue));
+  border-color: light-dark(#bcd3f5, #405e88);
 }
 .chip.warn {
-  color: #9a5b1c;
-  border-color: #ecd2b2;
+  color: light-dark(#9a5b1c, var(--night-amber));
+  border-color: light-dark(#ecd2b2, #825d33);
 }
 /* Task detail: content on the left, properties on the right. */
 .shade .composer {
@@ -1464,11 +1486,11 @@ kbd {
 }
 .composer .dialoghead {
   padding: 12px 18px;
-  border-bottom: 1px solid #e5e9e1;
+  border-bottom: 1px solid light-dark(#e5e9e1, var(--night-line));
   margin: 0;
 }
 .composerCrumb {
-  color: #5b6c5f;
+  color: light-dark(#5b6c5f, var(--night-muted));
   font-weight: 600;
 }
 .composer .dialoghead button {
@@ -1493,8 +1515,8 @@ kbd {
   margin-top: 0;
 }
 .composerSide {
-  background: #f6f8f3;
-  border-left: 1px solid #e5e9e1;
+  background: light-dark(#f6f8f3, var(--night-panel));
+  border-left: 1px solid light-dark(#e5e9e1, var(--night-line));
   padding: 14px 16px;
   display: flex;
   flex-direction: column;
@@ -1505,27 +1527,27 @@ kbd {
   flex-direction: column;
   gap: 4px;
   font-size: 12px;
-  color: #5b6c5f;
+  color: light-dark(#5b6c5f, var(--night-muted));
   margin: 0;
 }
 .composerSide input,
 .composerSide select {
   width: 100%;
-  color: #193e36;
+  color: light-dark(#193e36, var(--night-ink));
 }
 .composerBlock h3 {
   margin: 6px 0 4px;
   font-size: 13px;
-  color: #5b6c5f;
+  color: light-dark(#5b6c5f, var(--night-muted));
 }
 .subtaskLine {
   margin: 0;
   padding: 6px 0;
-  border-bottom: 1px solid #eef1ea;
+  border-bottom: 1px solid light-dark(#eef1ea, var(--night-line));
   font-size: 14px;
 }
 .subtaskLine.completedTask {
-  color: #7a8376;
+  color: light-dark(#7a8376, var(--night-muted));
   text-decoration: line-through;
 }
 .subtaskAdd {
@@ -1539,7 +1561,7 @@ kbd {
 .linkButton {
   border: 0;
   background: transparent;
-  color: #337457;
+  color: light-dark(#337457, var(--night-accent));
   padding: 6px 0;
   text-align: left;
   font-size: 13px;
@@ -1558,7 +1580,7 @@ kbd {
 }
 .dateChips [aria-pressed="true"],
 .priorityPicker [aria-pressed="true"] {
-  background: #dceee3;
+  background: light-dark(#dceee3, var(--night-selected));
   border-color: #81ab91;
   font-weight: 650;
 }
@@ -1567,23 +1589,23 @@ kbd {
   flex-direction: column;
   gap: 4px;
   font-size: 12px;
-  color: #5b6c5f;
+  color: light-dark(#5b6c5f, var(--night-muted));
 }
 .flag.p1 {
-  color: #d1453b;
+  color: light-dark(#d1453b, var(--night-red));
 }
 .flag.p2 {
-  color: #b96c06;
+  color: light-dark(#b96c06, var(--night-amber));
 }
 .flag.p3 {
-  color: #246fe0;
+  color: light-dark(#246fe0, var(--night-blue));
 }
 .flag.p4 {
-  color: #6b766c;
+  color: light-dark(#6b766c, var(--night-muted));
 }
 .composer .actions {
   padding: 12px 18px;
-  border-top: 1px solid #e5e9e1;
+  border-top: 1px solid light-dark(#e5e9e1, var(--night-line));
   margin: 0;
 }
 .actions .spacer {
@@ -1595,7 +1617,7 @@ kbd {
   }
   .composerSide {
     border-left: 0;
-    border-top: 1px solid #e5e9e1;
+    border-top: 1px solid light-dark(#e5e9e1, var(--night-line));
   }
   .composer .actions {
     flex-wrap: wrap;
@@ -1611,7 +1633,7 @@ kbd {
 }
 .stepper {
   display: inline-flex;
-  border: 1px solid #d5dfd5;
+  border: 1px solid light-dark(#d5dfd5, var(--night-border));
   border-radius: 8px;
   overflow: hidden;
 }
@@ -1621,7 +1643,7 @@ kbd {
   padding: 6px 10px;
 }
 .stepper button + button {
-  border-left: 1px solid #e3e9e0;
+  border-left: 1px solid light-dark(#e3e9e0, var(--night-line));
 }
 .plannerDays.withGutter.week {
   grid-template-columns: 52px repeat(7, minmax(95px, 1fr));
@@ -1636,21 +1658,21 @@ kbd {
   position: sticky;
   left: 0;
   z-index: 4;
-  background: white;
+  background: var(--canvas);
 }
 .timeGutter .dayhead {
   position: sticky;
   top: 0;
   z-index: 5;
   min-height: 32px;
-  background: white;
+  background: var(--canvas);
 }
 .timeGutter .allDayBand {
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
   padding: 4px 6px;
-  color: #7c877e;
+  color: light-dark(#7c877e, var(--night-muted));
 }
 .gutterHours {
   position: relative;
@@ -1660,19 +1682,19 @@ kbd {
   right: 6px;
   transform: translateY(-50%);
   font-size: 10px;
-  color: #7c877e;
+  color: light-dark(#7c877e, var(--night-muted));
 }
 .gutterHours .gutterNow {
-  color: #d1453b;
+  color: light-dark(#d1453b, var(--night-red));
   font-weight: 700;
-  background: white;
+  background: var(--canvas);
 }
 .nowLine {
   position: absolute;
   left: 0;
   right: 0;
   height: 0;
-  border-top: 2px solid #d1453b;
+  border-top: 2px solid light-dark(#d1453b, var(--night-red));
   z-index: 2;
   pointer-events: none;
 }
@@ -1725,9 +1747,9 @@ kbd {
   flex-direction: column;
   min-width: 160px;
   padding: 6px;
-  border: 1px solid #dfe6dc;
+  border: 1px solid light-dark(#dfe6dc, var(--night-line));
   border-radius: 10px;
-  background: white;
+  background: var(--surface);
   box-shadow: 0 8px 24px #1d3b2c26;
 }
 .menuPanel button {
@@ -1737,7 +1759,7 @@ kbd {
 }
 .addSectionColumn {
   background: transparent !important;
-  border: 1px dashed #c9d5c8 !important;
+  border: 1px dashed light-dark(#c9d5c8, var(--night-border)) !important;
   align-self: flex-start;
 }
 .addSectionColumn input {
@@ -1806,7 +1828,7 @@ aside.expanded .sideSettings {
 .composer .actions {
   position: sticky;
   z-index: 2;
-  background: #fff;
+  background: var(--surface);
 }
 .composer .dialoghead {
   top: 0;
@@ -1876,7 +1898,7 @@ aside.expanded .sideSettings {
   padding: 6px;
   border: 0;
   background: transparent;
-  color: #526a60;
+  color: light-dark(#526a60, var(--night-muted));
 }
 .brand .sidebarToggle {
   margin-left: auto;
@@ -1886,8 +1908,8 @@ aside.expanded .sideSettings {
   z-index: 8;
   left: 12px;
   top: 12px;
-  background: #f8f7f4;
-  border: 1px solid #e8e7e3;
+  background: light-dark(#f8f7f4, var(--night-panel));
+  border: 1px solid light-dark(#e8e7e3, var(--night-line));
 }
 .shell:has(> aside[hidden]) main > header {
   padding-left: 44px;
@@ -1917,7 +1939,7 @@ aside.expanded .sideSettings {
 }
 .sideProjectRow:hover,
 .sideProjectRow.sel {
-  background: #e8eee5;
+  background: light-dark(#e8eee5, var(--night-selected));
 }
 .sideProjects .sideProjectLink {
   display: flex;
@@ -1943,7 +1965,7 @@ aside.expanded .sideSettings {
 }
 .projectTaskCount {
   margin-left: auto;
-  color: #697067;
+  color: light-dark(#697067, var(--night-muted));
   font-size: 12px;
 }
 aside .sideProjectEdit {
@@ -2001,14 +2023,14 @@ aside .sideProjectEdit {
   cursor: pointer;
 }
 .tableWrap tbody tr:hover {
-  background: #f5f8f3;
+  background: light-dark(#f5f8f3, var(--night-hover));
 }
 .timeLabel {
   display: flex;
   flex-direction: column;
   gap: 5px;
   font-size: 13px;
-  color: #59685c;
+  color: light-dark(#59685c, var(--night-muted));
 }
 .timeInput {
   position: relative;
@@ -2016,9 +2038,9 @@ aside .sideProjectEdit {
 .timeField {
   display: flex;
   align-items: center;
-  border: 1px solid #cdd8ce;
+  border: 1px solid light-dark(#cdd8ce, var(--night-border));
   border-radius: 7px;
-  background: white;
+  background: var(--surface);
 }
 .composer .timeField input {
   flex: 1;
@@ -2041,9 +2063,9 @@ aside .sideProjectEdit {
   z-index: 5;
   width: 180px;
   padding: 10px;
-  border: 1px solid #dce3d8;
+  border: 1px solid light-dark(#dce3d8, var(--night-border));
   border-radius: 10px;
-  background: white;
+  background: var(--surface);
   box-shadow: 0 8px 24px #1d3b2c26;
 }
 .timeColumns {
@@ -2202,7 +2224,7 @@ aside .sideProjectEdit {
   padding: 4px 0;
   border: 0;
   background: transparent;
-  color: #89958b;
+  color: light-dark(#89958b, var(--night-muted));
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -2224,7 +2246,7 @@ aside .sideProjectEdit {
   right: 0;
   height: 3px;
   border-radius: 3px;
-  background: #337457;
+  background: light-dark(#337457, var(--night-accent));
   pointer-events: none;
 }
 .taskline.insertBefore::before {
@@ -2276,10 +2298,10 @@ aside .sideProjectEdit {
     width: 44px;
     height: 44px;
     padding: 0;
-    border-color: #dce7dc;
+    border-color: light-dark(#dce7dc, var(--night-line));
     border-radius: 12px;
-    background: #f2f6f0;
-    color: #305b45;
+    background: light-dark(#f2f6f0, var(--night-hover));
+    color: light-dark(#305b45, var(--night-accent));
   }
   .mobileDisplayTrigger[data-filtered="true"]::after {
     position: absolute;
@@ -2287,7 +2309,7 @@ aside .sideProjectEdit {
     right: 5px;
     width: 7px;
     height: 7px;
-    box-shadow: 0 0 0 2px #f2f6f0;
+    box-shadow: 0 0 0 2px light-dark(#f2f6f0, var(--night-hover));
     border-radius: 50%;
     background: #2f6f4f;
     content: "";
@@ -2305,8 +2327,8 @@ aside .sideProjectEdit {
     padding: 5px max(8px, env(safe-area-inset-right))
       calc(5px + env(safe-area-inset-bottom))
       max(8px, env(safe-area-inset-left));
-    border-top: 1px solid #d5dfd5;
-    background: #f9faf5;
+    border-top: 1px solid light-dark(#d5dfd5, var(--night-border));
+    background: light-dark(#f9faf5, var(--night-panel));
     overflow: visible;
   }
   .mobileTabs button {
@@ -2318,12 +2340,12 @@ aside .sideProjectEdit {
     padding: 2px;
     border: 0;
     background: transparent;
-    color: #526a60;
+    color: light-dark(#526a60, var(--night-muted));
     font-size: 12px;
   }
   .mobileTabs button[aria-current="page"] {
-    background: #e4eee2;
-    color: #2f6f4f;
+    background: light-dark(#e4eee2, var(--night-selected));
+    color: light-dark(#2f6f4f, var(--night-accent));
     font-weight: 650;
   }
   .fab {
@@ -2380,10 +2402,10 @@ aside .sideProjectEdit {
     min-height: 38px;
     margin: 0;
     padding: 6px 9px;
-    border: 1px solid #d5dfd5;
+    border: 1px solid light-dark(#d5dfd5, var(--night-border));
     border-radius: 8px;
-    background: white;
-    color: #305b45;
+    background: var(--surface);
+    color: light-dark(#305b45, var(--night-accent));
     font-size: 14px;
   }
   .planner > .tools .mobileCalendarDate input {
@@ -2423,11 +2445,11 @@ html:has(.sidebarBackdrop) {
   margin: 0 auto;
   padding: 0;
   overflow: hidden;
-  border: 1px solid #d7e3d8;
+  border: 1px solid light-dark(#d7e3d8, var(--night-line));
   border-bottom: 0;
   border-radius: 18px 18px 0 0;
-  background: #f9faf5;
-  color: #193e36;
+  background: light-dark(#f9faf5, var(--night-panel));
+  color: light-dark(#193e36, var(--night-ink));
 }
 .mobileSheet[open] {
   display: flex;
@@ -2503,7 +2525,7 @@ html:has(.sidebarBackdrop) {
   padding: 8px 16px;
 }
 .sheetHeading {
-  border-bottom: 1px solid #e1e9df;
+  border-bottom: 1px solid light-dark(#e1e9df, var(--night-line));
 }
 .sheetHeading h2 {
   margin: 0;
@@ -2520,7 +2542,7 @@ html:has(.sidebarBackdrop) {
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: #42604e;
+  color: light-dark(#42604e, var(--night-accent));
 }
 .sheetCloseDisc {
   display: grid;
@@ -2528,11 +2550,11 @@ html:has(.sidebarBackdrop) {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: #e8eee6;
+  background: light-dark(#e8eee6, var(--night-hover));
 }
 .sheetClose:hover .sheetCloseDisc,
 .composerClose:hover .sheetCloseDisc {
-  background: #dce8dc;
+  background: light-dark(#dce8dc, var(--night-hover));
 }
 .sheetBody {
   flex: 1;
@@ -2544,7 +2566,7 @@ html:has(.sidebarBackdrop) {
 .sheetActions {
   justify-content: flex-end;
   padding-bottom: max(10px, env(safe-area-inset-bottom));
-  border-top: 1px solid #e1e9df;
+  border-top: 1px solid light-dark(#e1e9df, var(--night-line));
 }
 .sheetActions button,
 .sheetBody button {
@@ -2554,13 +2576,13 @@ html:has(.sidebarBackdrop) {
   min-width: 0;
   margin: 0 0 15px;
   padding: 0 10px;
-  border: 1px solid #dfe7dc;
+  border: 1px solid light-dark(#dfe7dc, var(--night-line));
   border-radius: 10px;
-  background: white;
+  background: var(--surface);
 }
 .sheetBody legend {
   padding: 0 5px;
-  color: #526a60;
+  color: light-dark(#526a60, var(--night-muted));
   font-weight: 650;
 }
 .mobileLayouts {
@@ -2579,8 +2601,8 @@ html:has(.sidebarBackdrop) {
 }
 .mobileLayouts button[aria-pressed="true"] {
   border-color: #9ab9a4;
-  background: #e4eee2;
-  color: #2f6f4f;
+  background: light-dark(#e4eee2, var(--night-selected));
+  color: light-dark(#2f6f4f, var(--night-accent));
   font-weight: 650;
 }
 .mobileSetting {
@@ -2595,7 +2617,7 @@ html:has(.sidebarBackdrop) {
   font-size: 15px;
 }
 .mobileSetting + .mobileSetting {
-  border-top: 1px solid #e9eee7;
+  border-top: 1px solid light-dark(#e9eee7, var(--night-line));
 }
 .mobileSetting select,
 .mobileSetting input:not([type="checkbox"]),
@@ -2633,7 +2655,7 @@ html:has(.sidebarBackdrop) {
 }
 .mobileAddActions svg {
   flex: none;
-  color: #35654d;
+  color: light-dark(#35654d, var(--night-accent));
 }
 .sheetBody .capture {
   display: grid;

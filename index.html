@@ -6,6 +6,18 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
+    <style>
+      :root {
+        color-scheme: light dark;
+        background: light-dark(white, #151918);
+      }
+    </style>
+    <script>
+      // Apply the browser preference before the first paint.
+      const theme = localStorage.getItem("dayflow-theme");
+      if (theme === "light" || theme === "dark")
+        document.documentElement.style.colorScheme = theme;
+    </script>
     <meta name="theme-color" content="#153f38" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

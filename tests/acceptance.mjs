@@ -48,6 +48,26 @@ try {
     displaySheet.getByRole("button", { name, exact: true });
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(process.env.DAYFLOW_LOCAL_URL);
+  const theme = page.getByRole("combobox", { name: "Theme", exact: true });
+  const canvas = () =>
+    page.locator("html").evaluate((el) => getComputedStyle(el).backgroundColor);
+  await theme.waitFor();
+  await page.emulateMedia({ colorScheme: "dark" });
+  const night = await canvas();
+  await theme.selectOption("light");
+  const day = await canvas();
+  assert.notEqual(day, night);
+  await page.emulateMedia({ colorScheme: "light" });
+  await theme.selectOption("dark");
+  await page.reload();
+  await theme.waitFor();
+  assert.equal(await theme.inputValue(), "dark");
+  assert.equal(await canvas(), night);
+  await theme.selectOption("system");
+  assert.equal(await canvas(), day);
+  await page.emulateMedia({ colorScheme: "dark" });
+  assert.equal(await canvas(), night);
+  await page.emulateMedia({ colorScheme: "light" });
   await page.getByLabel("Interface language").click();
   // Navigation can resize by drag/keyboard and remembers desktop collapse and width.
   const separator = page.getByRole("separator", { name: "调整侧边栏宽度" });
@@ -69,13 +89,9 @@ try {
   await separator.press("ArrowRight");
   await separator.press("ArrowRight");
   await separator.press("ArrowRight");
+  await page.locator(".toolbarSearch").waitFor();
   await page.keyboard.press("/");
-  assert.equal(
-    await page
-      .locator(".toolbarSearch")
-      .evaluate((el) => el === document.activeElement),
-    true,
-  );
+  await page.locator(".toolbarSearch:focus").waitFor();
   await page.getByRole("button", { name: "今天", exact: true }).first().click();
   for (const file of [
     "/favicon.svg",
@@ -1186,6 +1202,10 @@ try {
     );
   });
   const drawer = page.getByRole("dialog", { name: "浏览" });
+  const mobileTheme = drawer.getByLabel("主题", { exact: true });
+  await mobileTheme.selectOption("dark");
+  assert.equal(await canvas(), night);
+  await mobileTheme.selectOption("system");
   const drawerBounds = await drawer.boundingBox();
   assert.equal(drawerBounds.y, 0);
   assert.equal(drawerBounds.height, 844);

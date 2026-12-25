@@ -1,5 +1,9 @@
 import i18next from "i18next";
 const pairs = {
+  theme: ["主题", "Theme"],
+  systemTheme: ["跟随系统", "System"],
+  lightTheme: ["浅色", "Light"],
+  darkTheme: ["深色", "Dark"],
   manual: ["手动排序", "Manual order"],
   position: ["任务顺序", "Task order"],
   tasksReordered: ["任务顺序已保存", "Task order saved"],

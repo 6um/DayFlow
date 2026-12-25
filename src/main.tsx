@@ -739,6 +739,22 @@ function App() {
       </div>
     );
   }
+  const themePicker = (
+    <select
+      aria-label={t("theme")}
+      title={t("theme")}
+      defaultValue={document.documentElement.style.colorScheme || "system"}
+      onChange={({ currentTarget: { value } }) => {
+        document.documentElement.style.colorScheme =
+          value === "system" ? "" : value;
+        localStorage.setItem("dayflow-theme", value);
+      }}
+    >
+      <option value="system">{t("systemTheme")}</option>
+      <option value="light">{t("lightTheme")}</option>
+      <option value="dark">{t("darkTheme")}</option>
+    </select>
+  );
   const langButton = (
     <button
       className="lang"
@@ -752,7 +768,8 @@ function App() {
   );
   const settingButtons = (
     <>
-      {langButton} <button onClick={() => editor(prefs())}>{t("pref")}</button>{" "}
+      {themePicker} {langButton}{" "}
+      <button onClick={() => editor(prefs())}>{t("pref")}</button>{" "}
       {cloud && (
         <button onClick={() => cloud!.auth.signOut()}>{t("logout")}</button>
       )}
@@ -761,7 +778,10 @@ function App() {
   if (!session)
     return (
       <main className="login">
-        <h1>DayFlow</h1>
+        <div className="dialoghead">
+          <h1>DayFlow</h1>
+          {themePicker}
+        </div>
         <form
           onSubmit={async (e) => {
             e.preventDefault();
