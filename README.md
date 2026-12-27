@@ -77,7 +77,7 @@ Reminders appear **while the DayFlow page is open**. Background push notificatio
 
 Cloud mode uses your own Supabase project and an HTTPS static host.
 
-1. Create a Supabase project. Run the SQL files in `supabase/migrations/` in filename order through its SQL editor. If `001_workspace.sql` is already applied, apply only `002_history.sql`.
+1. Create a Supabase project. Run `001_workspace.sql` and `002_history.sql` from `supabase/migrations/` in order through its SQL editor. If `001_workspace.sql` is already applied, apply only `002_history.sql`.
 2. Disable public sign-ups in Supabase Auth and create a personal user with a confirmed email.
 3. Copy `.env.example` to `.env.local` and set:
 
@@ -93,6 +93,17 @@ Cloud mode uses your own Supabase project and an HTTPS static host.
 Restart the development server or rebuild after changing environment variables. A static build requires cloud configuration for a working data backend; it does not include the local development API.
 
 Local and cloud modes are separate workspaces and do not synchronize with each other. To migrate, export a local backup and restore it into an empty cloud workspace using the CLI.
+
+### Optional account requests on Vercel
+
+Keep public sign-ups disabled. A visitor can choose **Request an account** on the sign-in page and submit an email address and optional introduction. The form creates no account. Sign in as the owner and open **Account requests** in the header or under **Browse** on mobile. Check the address before approving. The introduction is unverified. Choose **Approve and create link**, then **Copy link** before leaving the dialog. Share the link privately only with the verified owner of that email address. Anyone with the one-time link can set the password for the new workspace. DayFlow does not send automated email or store a retrievable copy of the link. Rejection deletes the request.
+
+1. Apply `supabase/migrations/003_access.sql` in the same project. Keep the website route `/auth/invite` enabled. No SMTP configuration is required. Leave `VITE_DAYFLOW_PLUGIN_SUPABASE_URL` unset on this website.
+2. In Vercel set `VITE_DAYFLOW_ACCESS_REQUESTS=true` for the build and runtime. Set **server-only** variables `DAYFLOW_OWNER_ID` to your own Auth user UUID and `SUPABASE_SERVICE_ROLE_KEY` to a dedicated secret API key for that project. Keep secrets out of frontend variables and untrusted preview deployments. Only the designated owner's direct session can review requests.
+3. Deploy the project including `api/access.mjs`. Static files alone and plain Vite dev do not run the function. Use the canonical production URL when creating links. Disable the feature by setting the flag to false and redeploying.
+4. `DAYFLOW_ACCESS_LIMIT` defaults to 5 (1–100). It caps cumulative invitations through this form, including reservations, independently of existing users. Raise it to offer more places. At most 50 requests wait at a time. Duplicate email submissions keep the original request. Each IP can submit five times per rolling hour using [Vercel's forwarded IP](https://vercel.com/docs/headers/request-headers). Keyed IP hashes expire from counting after one hour and are purged on the next submission. Approved rows retain the email for deduplication and clear the note.
+
+If link generation is uncertain, a slot stays reserved to prevent duplicate sends. Inspect `select id,email from public.df_access_requests where status='sending'` in the SQL editor and check Auth for the invited account. For confirmed link creation, run `select public.df_review_access('REQUEST_UUID','sent',5)` with the configured limit. Use `'failed'` only after confirming no invitation was created, to return the request to the queue.
 
 ## CLI
 

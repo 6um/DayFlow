@@ -40,7 +40,9 @@ async function startWebsite(outDir) {
         configurePreviewServer(server) {
           server.middlewares.use((request, _response, next) => {
             const url = new URL(request.url, "http://localhost");
-            const rewrite = rewrites.find(({ source }) => source === url.pathname);
+            const rewrite = rewrites.find(
+              ({ source }) => source === url.pathname,
+            );
             if (rewrite) request.url = rewrite.destination + url.search;
             next();
           });
@@ -56,7 +58,9 @@ const websiteBuild = onDayFlowWebsite
 let server;
 let browser;
 try {
-  server = websiteBuild ? await startWebsite(websiteBuild) : await startPreview();
+  server = websiteBuild
+    ? await startWebsite(websiteBuild)
+    : await startPreview();
   const previewOrigin = `http://127.0.0.1:${server.httpServer.address().port}`;
   browser = await chromium.launch({ channel: "chrome", headless: true });
   const page = await browser.newPage({
@@ -239,6 +243,11 @@ try {
   await expect(page.getByRole("status")).toContainText(
     "Your password is ready",
   );
+  if (onDayFlowWebsite)
+    await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/",
+    );
   assert.equal(inviteVerifications, 1);
   console.log(
     "Chrome passed bilingual sign-in, account switching, consent, and invite setup against an isolated Auth fixture.",

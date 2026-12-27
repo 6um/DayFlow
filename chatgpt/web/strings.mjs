@@ -26,6 +26,7 @@ export const copy = {
     newPassword: "New password",
     confirm: "Confirm password",
     setPassword: "Set password",
+    webPasswordSet: "Your password is ready.",
     passwordSet:
       "Your password is ready. Return to ChatGPT to connect DayFlow.",
     badRequest:
@@ -64,6 +65,7 @@ export const copy = {
     newPassword: "新密码",
     confirm: "确认密码",
     setPassword: "设置密码",
+    webPasswordSet: "密码已设置。",
     passwordSet: "密码已设置。你可以返回 ChatGPT 连接 DayFlow。",
     badRequest: "授权请求无效或已过期。请回到 ChatGPT 重新点击「连接」。",
     badLogin: "登录失败，请检查邮箱和密码。",

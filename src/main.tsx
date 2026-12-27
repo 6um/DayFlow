@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
+import { accessEnabled, Apply, useReview } from "./Access";
 import { Sidebar } from "./Sidebar";
 import { TaskCheck } from "./TaskCheck";
 import { TaskComposer } from "./TaskComposer";
@@ -62,9 +63,10 @@ type Notice = { key: string; id?: number; text?: string; open?: string };
 type MobilePanel = "display" | "search" | "add" | "capture";
 const states = ["todo", "doing", "done"],
   priorities = ["high", "normal", "low"];
-const initialLang = interfaceLanguage(
-  localStorage.getItem("dayflow-language") || navigator.language,
-);
+const initialLang = () =>
+  interfaceLanguage(
+    localStorage.getItem("dayflow-language") || navigator.language,
+  );
 const icons: Record<string, string> = {
   today: "◷",
   inbox: "▱",
@@ -76,8 +78,18 @@ const icons: Record<string, string> = {
 };
 const mobileTabs = ["inbox", "today", "calendar"] as const;
 function App() {
-  const [session, setSession] = useState(!cloud),
-    [snap, setSnap] = useState<Snapshot>({ records: [], history: [] });
+  const [session, setSession] = useState(cloud ? "" : "local");
+  useEffect(() => {
+    if (!cloud) return;
+    const { data } = cloud.auth.onAuthStateChange((_event, s) =>
+      setSession(s?.user.id ?? ""),
+    );
+    return () => data.subscription.unsubscribe();
+  }, []);
+  return <Workspace key={session} session={session} />;
+}
+function Workspace({ session }: { session: string }) {
+  const [snap, setSnap] = useState<Snapshot>({ records: [], history: [] });
   const [ready, setReady] = useState(false),
     [error, err] = useState(""),
     [busy, lock] = useState(false);
@@ -263,13 +275,6 @@ function App() {
     }
   }
   useEffect(() => {
-    if (!cloud) return;
-    const { data } = cloud.auth.onAuthStateChange((_event, s) =>
-      setSession(!!s),
-    );
-    return () => data.subscription.unsubscribe();
-  }, []);
-  useEffect(() => {
     if (!session) return;
     const update = () => refresh().catch(report);
     update();
@@ -415,6 +420,7 @@ function App() {
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (
+        !session ||
         !ready ||
         mobilePanel ||
         mobileMenu ||
@@ -445,6 +451,7 @@ function App() {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [
+    session,
     draft,
     ready,
     page,
@@ -766,10 +773,12 @@ function App() {
       {t("languageLabel")}
     </button>
   );
+  const review = useReview(lang, session);
   const settingButtons = (
     <>
       {themePicker} {langButton}{" "}
       <button onClick={() => editor(prefs())}>{t("pref")}</button>{" "}
+      {review?.button}
       {cloud && (
         <button onClick={() => cloud!.auth.signOut()}>{t("logout")}</button>
       )}
@@ -804,6 +813,8 @@ function App() {
           <button className="primary">{t("login")}</button>
         </form>
         {error && t(error)}
+        {accessEnabled && <Apply lang={lang} />}
+        {langButton}
       </main>
     );
   const scoped = project
@@ -1085,6 +1096,7 @@ function App() {
   );
   return (
     <div className="shell">
+      {review?.panel}
       <Sidebar
         narrow={narrow}
         mobileOpen={mobileMenu}

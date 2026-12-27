@@ -149,7 +149,7 @@ header > div {
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  flex-shrink: 0;
+  justify-content: flex-end;
 }
 header {
   border-bottom: 1px solid light-dark(#d5ddd1, var(--night-line));
@@ -2667,4 +2667,40 @@ html:has(.sidebarBackdrop) {
 }
 .mobileCaptureBody {
   animation: overlay-fade-in 180ms ease-out both;
+}
+
+.login .lang {
+  margin-top: 16px;
+}
+.apply,
+.accessReview article {
+  border-top: 1px solid light-dark(#d5ddd1, var(--night-line));
+  margin-top: 18px;
+  padding-top: 16px;
+  line-height: 1.5;
+}
+.apply summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: light-dark(#225843, var(--night-accent));
+}
+.apply p,
+.accessReview article p {
+  margin-top: 10px;
+}
+.accessReview {
+  width: min(460px, 94vw);
+  max-height: 85dvh;
+  background: var(--surface);
+  color: inherit;
+  border: none;
+  border-radius: 16px;
+  padding: 20px;
+  overflow-wrap: anywhere;
+}
+.accessReview::backdrop {
+  background: #10281f66;
+}
+.accessReview small {
+  display: block;
 }

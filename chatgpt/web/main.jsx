@@ -304,7 +304,13 @@ function App() {
           supabase &&
           (finished ? (
             <p className="notice" role="status">
-              {t.passwordSet}
+              {pluginUrl ? (
+                t.passwordSet
+              ) : (
+                <>
+                  {t.webPasswordSet} <a href="/">{t.signIn}</a>
+                </>
+              )}
             </p>
           ) : inviteToken ? (
             <form onSubmit={setPassword}>
