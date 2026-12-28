@@ -2,6 +2,8 @@
 
 A personal workspace for tasks, ideas, and time planning, with calendar views, local storage, optional cloud sync, and CLI/MCP access for AI agents.
 
+[Open DayFlow](https://day-flow-gilt.vercel.app/) to sign in or request an account. The site owner reviews each request and shares a private invitation link if approved.
+
 DayFlow runs in your browser, with a responsive interface for desktops, tablets, and phones. The web interface supports English and Simplified Chinese.
 
 Choose **System**, **Light**, or **Dark** next to the language button (on phones, open **Browse**). System follows your device automatically. Each browser remembers its own choice.
