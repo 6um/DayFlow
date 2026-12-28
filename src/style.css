@@ -363,8 +363,7 @@ label select {
   margin: 10vh auto;
 }
 .login h1 {
-  display: inline-block;
-  margin-right: 16px;
+  margin: 0;
 }
 [role="alert"] {
   background: light-dark(#f5e0cf, var(--night-warning));
@@ -2669,9 +2668,6 @@ html:has(.sidebarBackdrop) {
   animation: overlay-fade-in 180ms ease-out both;
 }
 
-.login .lang {
-  margin-top: 16px;
-}
 .apply,
 .accessReview article {
   border-top: 1px solid light-dark(#d5ddd1, var(--night-line));

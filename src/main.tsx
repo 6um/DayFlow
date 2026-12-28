@@ -770,7 +770,7 @@ function Workspace({ session }: { session: string }) {
       title={t("switchLanguage")}
       onClick={toggle}
     >
-      {t("languageLabel")}
+      {t(session ? "languageLabel" : "alternateLanguage")}
     </button>
   );
   const review = useReview(lang, session);
@@ -789,7 +789,7 @@ function Workspace({ session }: { session: string }) {
       <main className="login">
         <div className="dialoghead">
           <h1>DayFlow</h1>
-          {themePicker}
+          {langButton}
         </div>
         <form
           onSubmit={async (e) => {
@@ -814,7 +814,6 @@ function Workspace({ session }: { session: string }) {
         </form>
         {error && t(error)}
         {accessEnabled && <Apply lang={lang} />}
-        {langButton}
       </main>
     );
   const scoped = project

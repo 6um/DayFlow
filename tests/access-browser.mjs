@@ -71,12 +71,30 @@ try {
   });
   await page.goto(server.resolvedUrls.local[0]);
   const button = (name) => page.getByRole("button", { name, exact: true });
+  const language = button("Interface language");
+  await expect(language).toHaveText("简体中文");
+  await expect(page.getByRole("combobox")).toHaveCount(0);
+  for (const width of [1280, 320, 360]) {
+    await page.setViewportSize({ width, height: 740 });
+    const title = await page
+      .getByRole("heading", { name: "DayFlow" })
+      .boundingBox();
+    const toggle = await language.boundingBox();
+    const email = await page.getByLabel("Email", { exact: true }).boundingBox();
+    assert.ok(toggle.x > title.x + title.width);
+    assert.ok(
+      Math.abs(toggle.y + toggle.height / 2 - title.y - title.height / 2) < 2,
+    );
+    assert.ok(Math.abs(toggle.x + toggle.width - email.x - email.width) < 2);
+    assert.ok(toggle.x + toggle.width <= width);
+  }
   await page.getByText("Request an account", { exact: true }).click();
   await page.getByLabel("Email for the invitation").fill("guest@example.org");
   await page.getByLabel(/Introduction/).fill("Hello");
   await button("Submit request").click();
   await expect(page.getByRole("status")).toContainText("Request submitted");
-  await button("Interface language").click();
+  await language.click();
+  await expect(button("界面语言")).toHaveText("English");
   await expect(page.getByRole("status")).toContainText("申请已提交");
   await page.getByLabel("邮箱", { exact: true }).fill("owner@example.org");
   await page.getByLabel("密码", { exact: true }).fill("fixture");

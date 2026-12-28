@@ -235,6 +235,7 @@ const pairs = {
   tag: ["标签", "Tag"],
   newBlock: ["安排时间", "Plan time"],
   language: ["界面语言", "Interface language"],
+  alternateLanguage: ["English", "简体中文"],
   languageLabel: ["语言 · 简体中文", "Language · English"],
   switchLanguage: ["切换界面语言", "Switch interface language"],
   search: ["搜索任务", "Search tasks"],

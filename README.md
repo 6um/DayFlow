@@ -6,7 +6,7 @@ A personal workspace for tasks, ideas, and time planning, with calendar views, l
 
 DayFlow runs in your browser, with a responsive interface for desktops, tablets, and phones. The web interface supports English and Simplified Chinese.
 
-Choose **System**, **Light**, or **Dark** next to the language button (on phones, open **Browse**). System follows your device automatically. Each browser remembers its own choice.
+Switch languages at the top right of the sign-in form. After signing in, choose **System**, **Light**, or **Dark** next to the language button (on phones, open **Browse**). System follows your device automatically. Each browser remembers its own choice.
 
 ## Features
 
